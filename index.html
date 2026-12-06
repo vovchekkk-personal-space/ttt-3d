@@ -344,50 +344,29 @@
     font-weight: 700;
     color: #cbd5e1;
   }
-  .code-wrap {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+  .code-input {
     width: 100%;
-    gap: 8px;
-  }
-  .code-slots {
-    display: flex;
-    gap: 8px;
-  }
-  .code-slot {
-    width: 44px;
-    height: 48px;
+    height: 46px;
     border-radius: 10px;
-    border: 2px solid rgba(56, 189, 248, 0.4);
+    border: 2px solid rgba(56, 189, 248, 0.45);
     background: rgba(15, 23, 42, 0.9);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    color: #facc15;
     font-size: 24px;
     font-weight: 800;
-    color: #facc15;
+    letter-spacing: 0.38em;
+    padding-left: 0.38em;
+    text-align: center;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    font-variant-numeric: tabular-nums;
   }
-  .code-slot.filled {
+  .code-input::placeholder {
+    color: rgba(148, 163, 184, 0.35);
+  }
+  .code-input:focus {
     border-color: #facc15;
-  }
-  .keypad {
-    display: grid;
-    grid-template-columns: repeat(6, 38px);
-    gap: 5px;
-  }
-  .key-btn {
-    height: 36px;
-    border-radius: 9px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.08);
-    color: #f8fafc;
-    font-size: 16px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .key-btn:active {
-    background: rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.2);
   }
   .menu-error {
     text-align: center;
@@ -540,9 +519,6 @@
     .overlay {
       padding: 8px 10px;
     }
-    .keypad {
-      grid-template-columns: repeat(6, 40px);
-    }
     .coin-banner {
       bottom: 10vh;
       padding: 12px 18px;
@@ -663,28 +639,7 @@
 
         <div class="menu-row" data-key="code" id="codeRow" hidden>
           <div class="row-label">Код комнаты</div>
-          <div class="code-wrap">
-            <div class="code-slots" id="codeSlots">
-              <div class="code-slot"></div>
-              <div class="code-slot"></div>
-              <div class="code-slot"></div>
-              <div class="code-slot"></div>
-            </div>
-            <div class="keypad" id="codeKeypad">
-              <button class="key-btn" type="button" data-keydigit="1">1</button>
-              <button class="key-btn" type="button" data-keydigit="2">2</button>
-              <button class="key-btn" type="button" data-keydigit="3">3</button>
-              <button class="key-btn" type="button" data-keydigit="4">4</button>
-              <button class="key-btn" type="button" data-keydigit="5">5</button>
-              <button class="key-btn" type="button" data-keydigit="6">6</button>
-              <button class="key-btn" type="button" data-keydigit="7">7</button>
-              <button class="key-btn" type="button" data-keydigit="8">8</button>
-              <button class="key-btn" type="button" data-keydigit="9">9</button>
-              <button class="key-btn" type="button" data-keydigit="0">0</button>
-              <button class="key-btn" type="button" data-keydigit="bk">⌫</button>
-              <button class="key-btn" type="button" data-keydigit="clr">C</button>
-            </div>
-          </div>
+          <input class="code-input" id="codeInput" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="one-time-code" placeholder="0000">
         </div>
 
         <div class="menu-error" id="menuError" hidden></div>
@@ -745,8 +700,7 @@
   var sideRow = document.getElementById("sideRow");
   var sideLabel = document.getElementById("sideLabel");
   var codeRow = document.getElementById("codeRow");
-  var codeSlotEls = Array.prototype.slice.call(document.querySelectorAll("#codeSlots .code-slot"));
-  var keypadBtns = Array.prototype.slice.call(document.querySelectorAll("[data-keydigit]"));
+  var codeInput = document.getElementById("codeInput");
   var sizeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-size]"));
   var winBtns = Array.prototype.slice.call(document.querySelectorAll("[data-win]"));
   var modeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
@@ -1310,11 +1264,7 @@
   }
 
   function renderCodeSlots() {
-    for (var i = 0; i < 4; i++) {
-      var ch = joinCode[i] || "";
-      codeSlotEls[i].textContent = ch;
-      codeSlotEls[i].classList.toggle("filled", !!ch);
-    }
+    if (codeInput.value !== joinCode) codeInput.value = joinCode;
   }
 
   function handleCodeDigit(val) {
@@ -2687,10 +2637,12 @@
     }
 
     if (key === "ArrowUp" || code === 38) {
+      if (document.activeElement === codeInput) codeInput.blur();
       menuRow = (menuRow + rowCount - 1) % rowCount;
       syncMenuUI();
       playTone(440, 0.04, "sine", 0.04, 480);
     } else if (key === "ArrowDown" || code === 40) {
+      if (document.activeElement === codeInput) codeInput.blur();
       menuRow = (menuRow + 1) % rowCount;
       syncMenuUI();
       playTone(440, 0.04, "sine", 0.04, 480);
@@ -2717,8 +2669,11 @@
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       ensureAudio();
       if (activeKey === "start" || (activeKey === "code" && joinCode.length === 4)) {
+        if (document.activeElement === codeInput) codeInput.blur();
         submitMenuAction();
         playTone(520, 0.12, "triangle", 0.07, 760);
+      } else if (activeKey === "code" && document.activeElement !== codeInput) {
+        codeInput.focus();
       } else {
         menuRow = Math.min(visibleMenuRows.length, menuRow + 1);
         syncMenuUI();
@@ -2808,6 +2763,9 @@
     var key = e.key || "";
 
     if (state === "menu") {
+      if (e.target === codeInput && (/^[0-9]$/.test(key) || (code >= 48 && code <= 57) || (code >= 96 && code <= 105) || key === "Backspace" || code === 8)) {
+        return;
+      }
       e.preventDefault();
       handleMenuKey(key, code);
       return;
@@ -3076,15 +3034,16 @@
       syncMenuUI();
     });
   }
-  for (var kb = 0; kb < keypadBtns.length; kb++) {
-    keypadBtns[kb].addEventListener("click", function () {
-      ensureAudio();
-      focusMenuKey("code");
-      handleCodeDigit(this.getAttribute("data-keydigit"));
-      syncMenuUI();
-      playTone(580, 0.04, "sine", 0.04, 650);
-    });
-  }
+  codeInput.addEventListener("focus", function () {
+    focusMenuKey("code");
+    syncMenuUI();
+  });
+  codeInput.addEventListener("input", function () {
+    var clean = codeInput.value.replace(/\D/g, "").slice(0, 4);
+    joinCode = clean;
+    if (codeInput.value !== clean) codeInput.value = clean;
+    setMenuError("");
+  });
   lobbyCancelBtn.addEventListener("click", function () {
     closeOnlineRoom(true);
   });
