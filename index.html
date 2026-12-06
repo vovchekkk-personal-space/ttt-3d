@@ -338,26 +338,30 @@
   }
   .menu-card {
     width: min(760px, 92vw);
-    max-height: 92vh;
+    max-height: 90vh;
     overflow-y: auto;
+    scrollbar-width: none;
     background: rgba(15, 23, 42, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 22px;
-    padding: 3vh 3vw;
+    padding: 2vh 2.8vw;
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
     display: flex;
     flex-direction: column;
-    gap: 2.2vh;
+    gap: 1.4vh;
+  }
+  .menu-card::-webkit-scrollbar {
+    display: none;
   }
   .menu-title {
     text-align: center;
-    font-size: clamp(28px, 3.6vw, 48px);
+    font-size: clamp(26px, 3.3vw, 44px);
     font-weight: 800;
     color: #38bdf8;
   }
   .menu-sub {
     text-align: center;
-    font-size: clamp(14px, 1.55vw, 20px);
+    font-size: clamp(13px, 1.45vw, 19px);
     color: #94a3b8;
   }
   .menu-row {
@@ -365,7 +369,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 1.5vw;
-    padding: 1.2vh 1.4vw;
+    padding: 0.9vh 1.3vw;
     border-radius: 14px;
     border: 2px solid transparent;
     background: rgba(255, 255, 255, 0.03);
@@ -380,7 +384,7 @@
   .menu-form, .lobby-box {
     display: flex;
     flex-direction: column;
-    gap: 1.8vh;
+    gap: 1.2vh;
   }
   .lobby-box {
     align-items: center;
@@ -1350,7 +1354,6 @@
     sideRow.hidden = isJoin;
     codeRow.hidden = !isJoin;
 
-    if (isLocalPvp && draftSide === "o") draftSide = "x";
     sideLabel.textContent = isLocalPvp ? "Первый ход" : "Ваша сторона";
 
     for (var i = 0; i < sizeBtns.length; i++) {
@@ -1376,9 +1379,8 @@
     }
     for (var sb = 0; sb < sideBtns.length; sb++) {
       var sv = sideBtns[sb].getAttribute("data-side");
-      var hideSideO = isLocalPvp && sv === "o";
-      sideBtns[sb].hidden = hideSideO;
-      sideBtns[sb].style.display = hideSideO ? "none" : "";
+      sideBtns[sb].hidden = false;
+      sideBtns[sb].style.display = "";
       sideBtns[sb].classList.toggle("selected", sv === draftSide);
     }
 
@@ -1664,14 +1666,16 @@
       startCoinFlip(coinResult, Math.floor(Math.random() * 100000), function () {
         var firstLabel = coinResult === 1 ? "Выпал Крестик (X)" : "Выпал Нолик (O)";
         coinTitle.textContent = firstLabel + "!";
-        coinSub.textContent = (coinResult === 1 ? "Игрок 1" : "Игрок 2") + " ходит первым за X";
+        coinSub.textContent = "Первым ходит " + (coinResult === 1 ? "X" : "O");
       }, function () {
+        currentTurn = coinResult;
         state = "playing";
         updateGameHud();
       });
       return;
     }
 
+    currentTurn = sideMode === "o" ? 2 : 1;
     state = "playing";
     updateGameHud();
   }
@@ -2709,8 +2713,7 @@
       } else if (activeKey === "action") {
         draftAction = ACTIONS[(ACTIONS.indexOf(draftAction) + dir + ACTIONS.length) % ACTIONS.length];
       } else if (activeKey === "side") {
-        var sidePool = draftMode === "pvp" && draftNet === "local" ? ["x", "coin"] : SIDES;
-        draftSide = sidePool[(sidePool.indexOf(draftSide) + dir + sidePool.length) % sidePool.length];
+        draftSide = SIDES[(SIDES.indexOf(draftSide) + dir + SIDES.length) % SIDES.length];
       }
       syncMenuUI();
       playTone(540, 0.04, "sine", 0.04, 620);
