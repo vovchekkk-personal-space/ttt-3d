@@ -608,28 +608,9 @@
   <div class="overlay" id="menuOverlay">
     <div class="menu-card">
       <div class="menu-title">3D Крестики-Нолики</div>
-      <div class="menu-sub">Выберите параметры поля, режим и сторону перед началом</div>
 
       <div class="menu-form" id="menuForm">
-        <div class="menu-row focused" data-key="size" id="sizeRow">
-          <div class="row-label">Размер поля</div>
-          <div class="opt-group" id="sizeGroup">
-            <button class="opt-btn selected" type="button" data-size="3">3×3×3</button>
-            <button class="opt-btn" type="button" data-size="5">5×5×5</button>
-            <button class="opt-btn" type="button" data-size="7">7×7×7</button>
-          </div>
-        </div>
-
-        <div class="menu-row" data-key="win" id="winRow">
-          <div class="row-label">Собрать в ряд</div>
-          <div class="opt-group" id="winGroup">
-            <button class="opt-btn selected" type="button" data-win="3">3 в ряд</button>
-            <button class="opt-btn disabled" type="button" data-win="4">4 в ряд</button>
-            <button class="opt-btn disabled" type="button" data-win="5">5 в ряд</button>
-          </div>
-        </div>
-
-        <div class="menu-row" data-key="mode" id="modeRow">
+        <div class="menu-row focused" data-key="mode" id="modeRow">
           <div class="row-label">Режим игры</div>
           <div class="opt-group" id="modeGroup">
             <button class="opt-btn selected" type="button" data-mode="ai">Против ИИ</button>
@@ -659,6 +640,24 @@
           <div class="opt-group" id="actionGroup">
             <button class="opt-btn selected" type="button" data-action="create">Создать</button>
             <button class="opt-btn" type="button" data-action="join">Войти по коду</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="size" id="sizeRow">
+          <div class="row-label">Размер поля</div>
+          <div class="opt-group" id="sizeGroup">
+            <button class="opt-btn selected" type="button" data-size="3">3×3×3</button>
+            <button class="opt-btn" type="button" data-size="5">5×5×5</button>
+            <button class="opt-btn" type="button" data-size="7">7×7×7</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="win" id="winRow">
+          <div class="row-label">Собрать в ряд</div>
+          <div class="opt-group" id="winGroup">
+            <button class="opt-btn selected" type="button" data-win="3">3 в ряд</button>
+            <button class="opt-btn disabled" type="button" data-win="4">4 в ряд</button>
+            <button class="opt-btn disabled" type="button" data-win="5">5 в ряд</button>
           </div>
         </div>
 
@@ -1385,7 +1384,7 @@
     }
 
     visibleMenuRows = [];
-    var allRows = [sizeRow, winRow, modeRow, diffRow, netRow, actionRow, sideRow, codeRow];
+    var allRows = [modeRow, diffRow, netRow, actionRow, sizeRow, winRow, sideRow, codeRow];
     for (var r = 0; r < allRows.length; r++) {
       allRows[r].classList.remove("focused");
       if (!allRows[r].hidden) visibleMenuRows.push(allRows[r]);
