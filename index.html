@@ -104,6 +104,11 @@
     border-color: rgba(52, 211, 153, 0.45);
     color: #34d399;
   }
+  .peer-away {
+    background: rgba(250, 204, 21, 0.16);
+    border-color: rgba(250, 204, 21, 0.45);
+    color: #facc15;
+  }
   .peer-offline {
     background: rgba(251, 113, 133, 0.16);
     border-color: rgba(251, 113, 133, 0.45);
@@ -1484,9 +1489,16 @@
       return;
     }
     peerPill.hidden = false;
-    var isOnline = online.peerStatus === "online";
-    peerPill.className = "peer-pill " + (isOnline ? "peer-online" : "peer-offline");
-    peerText.textContent = isOnline ? "В игре" : "Не в игре";
+    if (online.peerStatus === "online") {
+      peerPill.className = "peer-pill peer-online";
+      peerText.textContent = "В игре";
+    } else if (online.peerStatus === "menu") {
+      peerPill.className = "peer-pill peer-away";
+      peerText.textContent = "В меню";
+    } else {
+      peerPill.className = "peer-pill peer-offline";
+      peerText.textContent = "Не в игре";
+    }
   }
 
   function updateGameHud() {
