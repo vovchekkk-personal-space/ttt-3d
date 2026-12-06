@@ -439,7 +439,7 @@
   <div class="coord-card" id="coordCard">
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
     <div class="tool-row">
-      <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.80</strong></button>
+      <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.70</strong></button>
       <button class="tool-btn" id="resetViewBtn" type="button">Сброс [5]</button>
       <button class="tool-btn" id="menuBtn" type="button">Меню</button>
     </div>
@@ -539,7 +539,7 @@
   var winLine = null;
   var winner = 0;
   var moveCount = 0;
-  var OPACITIES = [0.8, 0.9, 1.0];
+  var OPACITIES = [0.7, 0.8, 0.9, 1.0];
   var opacityIdx = 0;
   var lastMove = null;
   var aiTimer = null;
@@ -1018,7 +1018,7 @@
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
     coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
-    isoText.textContent = OPACITIES[opacityIdx].toFixed(opacityIdx === 2 ? 1 : 2);
+    isoText.textContent = OPACITIES[opacityIdx] === 1.0 ? "1.0" : OPACITIES[opacityIdx].toFixed(2);
 
     if (winner === 1) {
       turnPill.textContent = "Победа X!";
