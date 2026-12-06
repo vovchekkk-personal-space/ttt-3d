@@ -347,7 +347,7 @@
 
   <div class="coord-card" id="coordCard">
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
-    <div>Слои полупрозрачные [9]: <strong id="isoText">ВЫКЛ</strong></div>
+    <div>Прозрачность [9]: <strong id="isoText">0.75</strong></div>
   </div>
 
   <div class="banner" id="endBanner">
@@ -390,7 +390,7 @@
     </div>
   </div>
 
-  <div class="hint">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — полупрозрачные слои · OK — ход · Назад — меню</div>
+  <div class="hint">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — прозрачность · OK — ход · Назад — меню</div>
 </div>
 
 <script>
@@ -432,7 +432,8 @@
   var winLine = null;
   var winner = 0;
   var moveCount = 0;
-  var layerIsolate = false;
+  var OPACITIES = [0.5, 0.75, 1.0];
+  var opacityIdx = 1;
   var lastMove = null;
   var aiTimer = null;
   var lineSegments = [];
@@ -910,7 +911,7 @@
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
     coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
-    isoText.textContent = layerIsolate ? "ВКЛ" : "ВЫКЛ";
+    isoText.textContent = OPACITIES[opacityIdx].toFixed(opacityIdx === 2 ? 1 : 2);
 
     if (winner === 1) {
       turnPill.textContent = "Победа X!";
@@ -1200,7 +1201,8 @@
       for (var w = 0; w < winLine.length; w++) winMap[winLine[w]] = true;
     }
 
-    var fadedPieces = [];
+    var pieceAlpha = OPACITIES[opacityIdx];
+    var translucentPieces = [];
     for (var y = 0; y < gridSize; y++) {
       for (var z = 0; z < gridSize; z++) {
         for (var x = 0; x < gridSize; x++) {
@@ -1210,12 +1212,12 @@
           var pos = cellWorld(x, y, z);
           var isWin = !!winMap[id];
           var isLast = lastMove && lastMove.x === x && lastMove.y === y && lastMove.z === z;
-          var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.12 : 0.02);
+          var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.14 : 0.05);
           var spin = isWin ? now * 2.5 : 0;
 
-          if (layerIsolate && y !== cursor.y && !isWin) {
+          if (pieceAlpha < 1.0 && !isWin) {
             var d2 = (pos[0] - ex) * (pos[0] - ex) + (pos[1] - ey) * (pos[1] - ey) + (pos[2] - ez) * (pos[2] - ez);
-            fadedPieces.push({ val: val, pos: pos, d2: d2, isLast: isLast });
+            translucentPieces.push({ val: val, pos: pos, d2: d2, pulse: pulse });
             continue;
           }
 
@@ -1274,13 +1276,12 @@
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
 
-    fadedPieces.sort(function (a, b) { return b.d2 - a.d2; });
-    for (var fp = 0; fp < fadedPieces.length; fp++) {
-      var item = fadedPieces[fp];
+    translucentPieces.sort(function (a, b) { return b.d2 - a.d2; });
+    for (var fp = 0; fp < translucentPieces.length; fp++) {
+      var item = translucentPieces[fp];
       var fCol = item.val === 1 ? [0.2, 0.85, 0.62] : [0.98, 0.44, 0.54];
       var fMesh = item.val === 1 ? cross3dMesh : sphereMesh;
-      var fAlpha = item.isLast ? 0.64 : 0.52;
-      drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 0.92, 0.92, 0.92, fCol, [fCol[0] * 0.08, fCol[1] * 0.08, fCol[2] * 0.08], fAlpha);
+      drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 1.0, 1.0, 1.0, fCol, [fCol[0] * item.pulse, fCol[1] * item.pulse, fCol[2] * item.pulse], pieceAlpha);
     }
 
     var layerY = cellWorld(0, cursor.y, 0)[1];
@@ -1289,7 +1290,6 @@
 
     for (var ly = 0; ly < gridSize; ly++) {
       var isActLayer = ly === cursor.y;
-      if (!isActLayer && layerIsolate) continue;
       for (var lz = 0; lz < gridSize; lz++) {
         for (var lx = 0; lx < gridSize; lx++) {
           if (board[idx3(lx, ly, lz)] !== 0) continue;
@@ -1422,7 +1422,8 @@
       resetCamera();
     } else if (key === "9" || code === 57 || code === 105 || key === "v" || key === "V") {
       e.preventDefault();
-      layerIsolate = !layerIsolate;
+      opacityIdx = (opacityIdx + 1) % OPACITIES.length;
+      playTone(500 + opacityIdx * 90, 0.05, "sine", 0.04, 580 + opacityIdx * 90);
       updateGameHud();
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       e.preventDefault();
