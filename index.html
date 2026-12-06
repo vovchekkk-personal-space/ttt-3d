@@ -328,6 +328,8 @@
   }
   .menu-card {
     width: min(760px, 92vw);
+    max-height: 92vh;
+    overflow-y: auto;
     background: rgba(15, 23, 42, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 22px;
@@ -361,6 +363,9 @@
   .menu-row.focused {
     border-color: rgba(250, 204, 21, 0.7);
     background: rgba(250, 204, 21, 0.07);
+  }
+  .menu-row[hidden] {
+    display: none;
   }
   .row-label {
     font-size: clamp(16px, 1.7vw, 23px);
@@ -508,6 +513,15 @@
         </div>
       </div>
 
+      <div class="menu-row" data-row="3" id="diffRow">
+        <div class="row-label">Сложность ИИ</div>
+        <div class="opt-group" id="diffGroup">
+          <button class="opt-btn" type="button" data-diff="easy">Простой</button>
+          <button class="opt-btn selected" type="button" data-diff="normal">Нормальный</button>
+          <button class="opt-btn" type="button" data-diff="hard">Сложный</button>
+        </div>
+      </div>
+
       <button class="start-btn" id="startBtn" type="button">Начать игру (OK)</button>
       <button class="install-btn" id="installAppBtn" type="button" hidden>Установить приложение</button>
     </div>
@@ -547,17 +561,23 @@
   var sizeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-size]"));
   var winBtns = Array.prototype.slice.call(document.querySelectorAll("[data-win]"));
   var modeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
+  var diffRow = document.getElementById("diffRow");
+  var diffBtns = Array.prototype.slice.call(document.querySelectorAll("[data-diff]"));
 
   var SIZES = [3, 5, 7];
   var WINS = [3, 4, 5];
   var MODES = ["ai", "pvp"];
+  var DIFFS = ["easy", "normal", "hard"];
+  var DIFF_LABELS = { easy: "Простой", normal: "Нормальный", hard: "Сложный" };
 
   var gridSize = 3;
   var winLen = 3;
   var gameMode = "ai";
+  var aiDiff = "normal";
   var draftSize = 3;
   var draftWinLen = 3;
   var draftMode = "ai";
+  var draftDiff = "normal";
   var menuRow = 0;
 
   var state = "menu";
@@ -574,6 +594,7 @@
   var lastMove = null;
   var aiTimer = null;
   var lineSegments = [];
+  var cellLines = [];
 
   var cam = {
     yaw: 0.68,
@@ -969,10 +990,18 @@
       var m = modeBtns[k].getAttribute("data-mode");
       modeBtns[k].classList.toggle("selected", m === draftMode);
     }
+    var showDiff = draftMode === "ai";
+    diffRow.hidden = !showDiff;
+    var startRowIdx = showDiff ? 4 : 3;
+    if (!showDiff && menuRow === 3) menuRow = 2;
+    for (var d = 0; d < diffBtns.length; d++) {
+      var dv = diffBtns[d].getAttribute("data-diff");
+      diffBtns[d].classList.toggle("selected", dv === draftDiff);
+    }
     for (var r = 0; r < menuRows.length; r++) {
       menuRows[r].classList.toggle("focused", r === menuRow);
     }
-    startBtn.classList.toggle("focused", menuRow === 3);
+    startBtn.classList.toggle("focused", menuRow === startRowIdx);
     if (state === "menu") {
       cam.targetDist = defaultCamDist(draftSize);
     }
@@ -984,6 +1013,8 @@
 
   function buildLineSegments() {
     lineSegments = [];
+    cellLines = new Array(gridSize * gridSize * gridSize);
+    for (var ci = 0; ci < cellLines.length; ci++) cellLines[ci] = [];
     var dirs = [];
     for (var dx = -1; dx <= 1; dx++) {
       for (var dy = -1; dy <= 1; dy++) {
@@ -1005,8 +1036,11 @@
             var ez = z + dir[2] * (winLen - 1);
             if (ex < 0 || ex >= gridSize || ey < 0 || ey >= gridSize || ez < 0 || ez >= gridSize) continue;
             var seg = [];
+            var segId = lineSegments.length;
             for (var k = 0; k < winLen; k++) {
-              seg.push(idx3(x + dir[0] * k, y + dir[1] * k, z + dir[2] * k));
+              var cid = idx3(x + dir[0] * k, y + dir[1] * k, z + dir[2] * k);
+              seg.push(cid);
+              cellLines[cid].push(segId);
             }
             lineSegments.push(seg);
           }
@@ -1056,7 +1090,7 @@
   }
 
   function updateGameHud() {
-    cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + (gameMode === "ai" ? "Против ИИ" : "2 Игрока");
+    cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + (gameMode === "ai" ? ("ИИ: " + DIFF_LABELS[aiDiff]) : "2 Игрока");
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
     coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
@@ -1171,74 +1205,183 @@
     return false;
   }
 
-  function chooseAiMove() {
-    var mid = (gridSize - 1) / 2;
-    var bestIdx = -1;
-    var bestScore = -1e9;
-
+  function findWinningMove(who) {
     for (var s = 0; s < lineSegments.length; s++) {
       var seg = lineSegments[s];
-      var aiCnt = 0;
-      var plCnt = 0;
+      var own = 0;
+      var opp = 0;
       var emptyIdx = -1;
       for (var k = 0; k < seg.length; k++) {
         var val = board[seg[k]];
-        if (val === 2) aiCnt++;
-        else if (val === 1) plCnt++;
+        if (val === who) own++;
+        else if (val !== 0) opp++;
         else emptyIdx = seg[k];
       }
-      if (aiCnt === winLen - 1 && plCnt === 0 && emptyIdx >= 0) {
-        return idxToCoords(emptyIdx);
+      if (own === winLen - 1 && opp === 0 && emptyIdx >= 0) {
+        return emptyIdx;
       }
     }
+    return -1;
+  }
 
-    for (var s2 = 0; s2 < lineSegments.length; s2++) {
-      var seg2 = lineSegments[s2];
-      var aiCnt2 = 0;
-      var plCnt2 = 0;
-      var emptyIdx2 = -1;
-      for (var k2 = 0; k2 < seg2.length; k2++) {
-        var val2 = board[seg2[k2]];
-        if (val2 === 2) aiCnt2++;
-        else if (val2 === 1) plCnt2++;
-        else emptyIdx2 = seg2[k2];
+  function countForkThreats(cellIdx, who) {
+    if (board[cellIdx] !== 0) return 0;
+    board[cellIdx] = who;
+    var lines = cellLines[cellIdx] || [];
+    var winSpots = {};
+    var threatCount = 0;
+    for (var i = 0; i < lines.length; i++) {
+      var seg = lineSegments[lines[i]];
+      var own = 0;
+      var opp = 0;
+      var emptyIdx = -1;
+      for (var k = 0; k < seg.length; k++) {
+        var v = board[seg[k]];
+        if (v === who) own++;
+        else if (v !== 0) opp++;
+        else emptyIdx = seg[k];
       }
-      if (plCnt2 === winLen - 1 && aiCnt2 === 0 && emptyIdx2 >= 0) {
-        return idxToCoords(emptyIdx2);
+      if (own === winLen - 1 && opp === 0 && emptyIdx >= 0 && !winSpots[emptyIdx]) {
+        winSpots[emptyIdx] = true;
+        threatCount++;
       }
     }
+    board[cellIdx] = 0;
+    return threatCount;
+  }
 
+  function evaluateBoardState() {
+    var score = 0;
+    for (var s = 0; s < lineSegments.length; s++) {
+      var seg = lineSegments[s];
+      var ai = 0;
+      var pl = 0;
+      for (var k = 0; k < seg.length; k++) {
+        var v = board[seg[k]];
+        if (v === 2) ai++;
+        else if (v === 1) pl++;
+      }
+      if (ai > 0 && pl > 0) continue;
+      if (ai > 0) {
+        if (ai === winLen) return 1000000;
+        score += ai === winLen - 1 ? 6000 : Math.pow(5, ai);
+      } else if (pl > 0) {
+        if (pl === winLen) return -1000000;
+        score -= pl === winLen - 1 ? 8500 : Math.pow(5.5, pl);
+      }
+    }
+    return score;
+  }
+
+  function rankEmptyCells(atkScale, defScale, noise) {
+    var mid = (gridSize - 1) / 2;
     var cellScores = new Float32Array(board.length);
-    for (var s3 = 0; s3 < lineSegments.length; s3++) {
-      var seg3 = lineSegments[s3];
-      var a3 = 0;
-      var p3 = 0;
-      for (var k3 = 0; k3 < seg3.length; k3++) {
-        var v3 = board[seg3[k3]];
-        if (v3 === 2) a3++;
-        else if (v3 === 1) p3++;
+    for (var s = 0; s < lineSegments.length; s++) {
+      var seg = lineSegments[s];
+      var a = 0;
+      var p = 0;
+      for (var k = 0; k < seg.length; k++) {
+        var v = board[seg[k]];
+        if (v === 2) a++;
+        else if (v === 1) p++;
       }
-      if (a3 > 0 && p3 > 0) continue;
+      if (a > 0 && p > 0) continue;
       var weight = 1;
-      if (p3 === 0) weight = Math.pow(4, a3 + 1);
-      else if (a3 === 0) weight = Math.pow(3.6, p3 + 1);
-      for (var k4 = 0; k4 < seg3.length; k4++) {
-        var cellId = seg3[k4];
+      if (p === 0) weight = Math.pow(4, a + 1) * atkScale;
+      else if (a === 0) weight = Math.pow(3.6, p + 1) * defScale;
+      for (var k2 = 0; k2 < seg.length; k2++) {
+        var cellId = seg[k2];
         if (board[cellId] === 0) cellScores[cellId] += weight;
       }
     }
-
+    var list = [];
     for (var idx = 0; idx < board.length; idx++) {
       if (board[idx] !== 0) continue;
       var c = idxToCoords(idx);
       var distCenter = Math.abs(c.x - mid) + Math.abs(c.y - mid) + Math.abs(c.z - mid);
-      var sc = cellScores[idx] + Math.max(0, 3 - distCenter * 0.4) + Math.random() * 0.25;
-      if (sc > bestScore) {
-        bestScore = sc;
-        bestIdx = idx;
+      var sc = cellScores[idx] + Math.max(0, 3 - distCenter * 0.4) + (noise > 0 ? Math.random() * noise : 0);
+      list.push({ idx: idx, score: sc });
+    }
+    list.sort(function (a, b) { return b.score - a.score; });
+    return list;
+  }
+
+  function chooseAiMove() {
+    var winCell = findWinningMove(2);
+    var blockCell = findWinningMove(1);
+
+    if (aiDiff === "easy") {
+      if (winCell >= 0 && Math.random() < 0.45) return idxToCoords(winCell);
+      if (blockCell >= 0 && Math.random() < 0.35) return idxToCoords(blockCell);
+      var easyList = rankEmptyCells(0.4, 0.25, 16);
+      return easyList.length > 0 ? idxToCoords(easyList[0].idx) : null;
+    }
+
+    if (winCell >= 0) return idxToCoords(winCell);
+    if (blockCell >= 0) return idxToCoords(blockCell);
+
+    if (aiDiff === "normal") {
+      var normalList = rankEmptyCells(1.0, 1.0, 0.55);
+      return normalList.length > 0 ? idxToCoords(normalList[0].idx) : null;
+    }
+
+    var ranked = rankEmptyCells(1.15, 1.15, 0);
+    if (ranked.length === 0) return null;
+
+    var candLimit = Math.min(27, ranked.length);
+    for (var fi = 0; fi < candLimit; fi++) {
+      if (countForkThreats(ranked[fi].idx, 2) >= 2) {
+        return idxToCoords(ranked[fi].idx);
       }
     }
-    return bestIdx >= 0 ? idxToCoords(bestIdx) : null;
+
+    var oppForkCells = [];
+    for (var oi = 0; oi < candLimit; oi++) {
+      if (countForkThreats(ranked[oi].idx, 1) >= 2) {
+        oppForkCells.push(ranked[oi].idx);
+      }
+    }
+    if (oppForkCells.length === 1) {
+      return idxToCoords(oppForkCells[0]);
+    }
+
+    var topK = Math.min(gridSize === 7 ? 12 : 16, ranked.length);
+    var replyK = Math.min(gridSize === 7 ? 10 : 14, ranked.length);
+    var bestIdx = ranked[0].idx;
+    var bestVal = -1e9;
+
+    for (var i = 0; i < topK; i++) {
+      var m1 = ranked[i].idx;
+      board[m1] = 2;
+      var forcedReply = findWinningMove(2);
+      var worstReply = 1e9;
+
+      if (forcedReply >= 0) {
+        board[forcedReply] = 1;
+        var forkAfterForced = countForkThreats(forcedReply, 1);
+        worstReply = evaluateBoardState() - (forkAfterForced >= 2 ? 12000 : 0);
+        board[forcedReply] = 0;
+      } else {
+        for (var j = 0; j < replyK; j++) {
+          var m2 = ranked[j].idx;
+          if (m2 === m1) continue;
+          var plForks = countForkThreats(m2, 1);
+          board[m2] = 1;
+          var val = evaluateBoardState() - (plForks >= 2 ? 120000 : 0);
+          board[m2] = 0;
+          if (val < worstReply) worstReply = val;
+          if (worstReply <= bestVal) break;
+        }
+      }
+      board[m1] = 0;
+      if (oppForkCells.indexOf(m1) >= 0) worstReply += 3500;
+      var score1 = worstReply + ranked[i].score * 0.01;
+      if (score1 > bestVal) {
+        bestVal = score1;
+        bestIdx = m1;
+      }
+    }
+    return idxToCoords(bestIdx);
   }
 
   function placeAtCursor() {
@@ -1489,12 +1632,14 @@
   }
 
   function handleMenuKey(key, code) {
+    var startRowIdx = draftMode === "ai" ? 4 : 3;
+    var rowCount = startRowIdx + 1;
     if (key === "ArrowUp" || code === 38) {
-      menuRow = (menuRow + 3) % 4;
+      menuRow = (menuRow + rowCount - 1) % rowCount;
       syncMenuUI();
       playTone(440, 0.04, "sine", 0.04, 480);
     } else if (key === "ArrowDown" || code === 40) {
-      menuRow = (menuRow + 1) % 4;
+      menuRow = (menuRow + 1) % rowCount;
       syncMenuUI();
       playTone(440, 0.04, "sine", 0.04, 480);
     } else if (key === "ArrowLeft" || code === 37 || key === "ArrowRight" || code === 39) {
@@ -1509,19 +1654,23 @@
       } else if (menuRow === 2) {
         var mi = (MODES.indexOf(draftMode) + dir + MODES.length) % MODES.length;
         draftMode = MODES[mi];
+      } else if (menuRow === 3 && draftMode === "ai") {
+        var di = (DIFFS.indexOf(draftDiff) + dir + DIFFS.length) % DIFFS.length;
+        draftDiff = DIFFS[di];
       }
       syncMenuUI();
       playTone(540, 0.04, "sine", 0.04, 620);
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       ensureAudio();
-      if (menuRow === 3) {
+      if (menuRow === startRowIdx) {
         gridSize = draftSize;
         winLen = draftWinLen;
         gameMode = draftMode;
+        aiDiff = draftDiff;
         startRound(false);
         playTone(520, 0.12, "triangle", 0.07, 760);
       } else {
-        menuRow = Math.min(3, menuRow + 1);
+        menuRow = Math.min(startRowIdx, menuRow + 1);
         syncMenuUI();
         playTone(500, 0.05, "sine", 0.04, 580);
       }
@@ -1548,6 +1697,7 @@
     draftSize = gridSize;
     draftWinLen = winLen;
     draftMode = gameMode;
+    draftDiff = aiDiff;
     state = "menu";
     endBanner.className = "banner";
     menuOverlay.className = "overlay";
@@ -1818,11 +1968,19 @@
       syncMenuUI();
     });
   }
+  for (var db = 0; db < diffBtns.length; db++) {
+    diffBtns[db].addEventListener("click", function () {
+      draftDiff = this.getAttribute("data-diff");
+      menuRow = 3;
+      syncMenuUI();
+    });
+  }
   startBtn.addEventListener("click", function () {
     ensureAudio();
     gridSize = draftSize;
     winLen = draftWinLen;
     gameMode = draftMode;
+    aiDiff = draftDiff;
     startRound(false);
   });
 
