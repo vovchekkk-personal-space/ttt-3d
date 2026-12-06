@@ -764,7 +764,11 @@
     retryTimer: null,
     rematchLocal: false,
     rematchPeer: false,
-    lastMoveSeq: 0
+    lastMoveSeq: 0,
+    oppCursor: null,
+    lastHoverKey: "",
+    lastHoverSent: 0,
+    hoverTimer: null
   };
 
   var coinAnim = {
@@ -1422,10 +1426,20 @@
         return function () {
           cursor.y = layerVal;
           updateGameHud();
+          notifyOnlineHover(true);
           playTone(540, 0.05, "sine", 0.04, 620);
         };
       })(y));
       layerStack.appendChild(btn);
+    }
+  }
+
+  function updateCoordLabel() {
+    if (gameNet === "online" && state === "playing" && !isMyTurn() && online.oppCursor) {
+      var oc = online.oppCursor;
+      coordText.textContent = "Соперник (" + (oc.x + 1) + ", " + (oc.y + 1) + ", " + (oc.z + 1) + ")";
+    } else {
+      coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
     }
   }
 
@@ -1439,7 +1453,7 @@
     cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + modeTxt;
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
-    coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
+    updateCoordLabel();
     isoText.textContent = OPACITIES[opacityIdx] === 1.0 ? "1.0" : OPACITIES[opacityIdx].toFixed(2);
 
     if (winner === 1 || winner === 2) {
@@ -1546,6 +1560,8 @@
     moveCount = 0;
     lastMove = null;
     buildLineSegments();
+    online.oppCursor = null;
+    online.lastHoverKey = "";
     resetCamera();
     cam.yaw = cam.targetYaw;
     cam.pitch = cam.targetPitch;
@@ -1592,12 +1608,14 @@
         }, function () {
           state = "playing";
           updateGameHud();
+          notifyOnlineHover(true);
         });
         return;
       }
       online.mySide = online.role === "host" ? opts.hostSide : (opts.hostSide === 1 ? 2 : 1);
       state = "playing";
       updateGameHud();
+      notifyOnlineHover(true);
       return;
     }
 
@@ -1949,6 +1967,7 @@
       cursor.z = nz;
       playTone(420, 0.035, "sine", 0.03, 470);
       updateGameHud();
+      notifyOnlineHover(true);
     } else {
       playTone(210, 0.04, "sine", 0.03, 180);
     }
@@ -1960,6 +1979,7 @@
       cursor.y = ny;
       playTone(dy > 0 ? 640 : 480, 0.05, "sine", 0.04, dy > 0 ? 740 : 400);
       updateGameHud();
+      notifyOnlineHover(true);
     }
   }
 
@@ -2058,10 +2078,17 @@
     }
 
     var myTurnNow = isMyTurn();
+    var previewTarget = null;
     if (myTurnNow) {
-      var cPos = cellWorld(cursor.x, cursor.y, cursor.z);
+      previewTarget = { x: cursor.x, y: cursor.y, z: cursor.z, who: currentTurn };
+    } else if (gameNet === "online" && state === "playing" && online.oppCursor && online.oppCursor.who === currentTurn) {
+      previewTarget = online.oppCursor;
+    }
+
+    if (previewTarget) {
+      var cPos = cellWorld(previewTarget.x, previewTarget.y, previewTarget.z);
       var sHalf = 0.48 + Math.sin(now * 6) * 0.025;
-      var sCol = currentTurn === 1 ? [0.22, 0.85, 0.98] : [0.98, 0.75, 0.2];
+      var sCol = previewTarget.who === 1 ? [0.22, 0.85, 0.98] : [0.98, 0.75, 0.2];
       var sEm = [sCol[0] * 0.35, sCol[1] * 0.35, sCol[2] * 0.35];
       var boxCorners = [
         [-sHalf, -sHalf, -sHalf], [sHalf, -sHalf, -sHalf], [sHalf, sHalf, -sHalf], [-sHalf, sHalf, -sHalf],
@@ -2078,9 +2105,9 @@
         drawBeam(vp, cPos[0] + ea[0], cPos[1] + ea[1], cPos[2] + ea[2], cPos[0] + eb[0], cPos[1] + eb[1], cPos[2] + eb[2], 0.045, sCol, sEm, 1.0);
       }
 
-      var curEmpty = board[idx3(cursor.x, cursor.y, cursor.z)] === 0;
+      var curEmpty = board[idx3(previewTarget.x, previewTarget.y, previewTarget.z)] === 0;
       if (curEmpty) {
-        if (currentTurn === 1) {
+        if (previewTarget.who === 1) {
           drawMesh(cross3dMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, 0, 0.72, 0.72, 0.72, [0.2, 0.85, 0.62], [0.1, 0.35, 0.25], 1.0);
         } else {
           drawMesh(sphereMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, 0, 0.72, 0.72, 0.72, [0.98, 0.44, 0.54], [0.35, 0.12, 0.16], 1.0);
@@ -2415,6 +2442,7 @@
     if (online.joinTimer) { clearInterval(online.joinTimer); online.joinTimer = null; }
     if (online.timeoutTimer) { clearTimeout(online.timeoutTimer); online.timeoutTimer = null; }
     if (online.retryTimer) { clearInterval(online.retryTimer); online.retryTimer = null; }
+    if (online.hoverTimer) { clearTimeout(online.hoverTimer); online.hoverTimer = null; }
     if (notifyPeer && online.mqtt && online.matchId) {
       sendOnlineMsg({ type: "leave", matchId: online.matchId });
     }
@@ -2426,10 +2454,39 @@
     online.role = "";
     online.peerId = "";
     online.matchId = "";
+    online.oppCursor = null;
+    online.lastHoverKey = "";
     online.rematchLocal = false;
     online.rematchPeer = false;
     lobbyBox.hidden = true;
     menuForm.hidden = false;
+  }
+
+  function notifyOnlineHover(forceImmediate) {
+    if (!online.active || gameNet !== "online" || !isMyTurn()) return;
+    var key = cursor.x + "," + cursor.y + "," + cursor.z;
+    if (!forceImmediate && key === online.lastHoverKey) return;
+    var nowMs = Date.now();
+    if (!forceImmediate && nowMs - online.lastHoverSent < 85) {
+      if (!online.hoverTimer) {
+        online.hoverTimer = setTimeout(function () {
+          online.hoverTimer = null;
+          notifyOnlineHover(true);
+        }, 90);
+      }
+      return;
+    }
+    if (online.hoverTimer) { clearTimeout(online.hoverTimer); online.hoverTimer = null; }
+    online.lastHoverKey = key;
+    online.lastHoverSent = nowMs;
+    sendOnlineMsg({
+      type: "hover",
+      matchId: online.matchId,
+      x: cursor.x,
+      y: cursor.y,
+      z: cursor.z,
+      who: online.mySide
+    });
   }
 
   function handleOnlinePacket(msg) {
@@ -2488,11 +2545,21 @@
         state = "playing";
       }
       if (state === "playing" && currentTurn === msg.who && board[idx3(msg.x, msg.y, msg.z)] === 0) {
+        online.oppCursor = null;
+        online.lastHoverKey = "";
         cursor.x = msg.x;
         cursor.y = msg.y;
         cursor.z = msg.z;
         playTone(msg.who === 1 ? 620 : 480, 0.09, "triangle", 0.07, msg.who === 1 ? 820 : 620);
-        finishMove(msg.x, msg.y, msg.z, msg.who);
+        var endedByOpp = finishMove(msg.x, msg.y, msg.z, msg.who);
+        if (!endedByOpp) notifyOnlineHover(true);
+      }
+    } else if (msg.type === "hover") {
+      if (state === "playing" && msg.who === currentTurn && msg.who !== online.mySide) {
+        if (msg.x >= 0 && msg.x < gridSize && msg.y >= 0 && msg.y < gridSize && msg.z >= 0 && msg.z < gridSize) {
+          online.oppCursor = { x: msg.x, y: msg.y, z: msg.z, who: msg.who };
+          updateCoordLabel();
+        }
       }
     } else if (msg.type === "move_ack") {
       if (msg.moveNo === online.lastMoveSeq && online.retryTimer) {
@@ -2715,8 +2782,7 @@
     syncMenuUI();
   }
 
-  function pickCellAt(clientX, clientY) {
-    if (!isMyTurn()) return;
+  function raycastCellAt(clientX, clientY) {
     var w = window.innerWidth;
     var h = window.innerHeight;
     var aspect = w / Math.max(1, h);
@@ -2742,18 +2808,27 @@
     var dx = fx + rx * (ndcX * tanHalf * aspect) + ux * (ndcY * tanHalf);
     var dy = fy + uy * (ndcY * tanHalf);
     var dz = fz + rz * (ndcX * tanHalf * aspect) + uz * (ndcY * tanHalf);
-    if (Math.abs(dy) < 0.001) return;
+    if (Math.abs(dy) < 0.001) return null;
     var planeY = cellWorld(0, cursor.y, 0)[1] - 0.35;
     var t = (planeY - ey) / dy;
-    if (t <= 0) return;
+    if (t <= 0) return null;
     var hx = ex + dx * t;
     var hz = ez + dz * t;
     var half = (gridSize - 1) * 0.5;
     var gx = Math.round(hx / 1.15 + half);
     var gz = Math.round(hz / 1.15 + half);
     if (gx >= 0 && gx < gridSize && gz >= 0 && gz < gridSize) {
-      cursor.x = gx;
-      cursor.z = gz;
+      return { x: gx, z: gz };
+    }
+    return null;
+  }
+
+  function pickCellAt(clientX, clientY) {
+    if (!isMyTurn()) return;
+    var hit = raycastCellAt(clientX, clientY);
+    if (hit) {
+      cursor.x = hit.x;
+      cursor.z = hit.z;
       placeAtCursor();
     }
   }
@@ -2840,7 +2915,18 @@
     drag.moved = false;
   });
   window.addEventListener("mousemove", function (e) {
-    if (!drag.active) return;
+    if (!drag.active) {
+      if (e.target === canvas && isMyTurn()) {
+        var hit = raycastCellAt(e.clientX, e.clientY);
+        if (hit && (hit.x !== cursor.x || hit.z !== cursor.z)) {
+          cursor.x = hit.x;
+          cursor.z = hit.z;
+          updateCoordLabel();
+          notifyOnlineHover(false);
+        }
+      }
+      return;
+    }
     var dx = e.clientX - drag.x;
     var dy = e.clientY - drag.y;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
