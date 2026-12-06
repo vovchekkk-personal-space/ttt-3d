@@ -347,7 +347,7 @@
 
   <div class="coord-card" id="coordCard">
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
-    <div>Изоляция слоя [9]: <strong id="isoText">ВЫКЛ</strong></div>
+    <div>Слои полупрозрачные [9]: <strong id="isoText">ВЫКЛ</strong></div>
   </div>
 
   <div class="banner" id="endBanner">
@@ -390,7 +390,7 @@
     </div>
   </div>
 
-  <div class="hint">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — фокус слоя · OK — ход · Назад — меню</div>
+  <div class="hint">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — полупрозрачные слои · OK — ход · Назад — меню</div>
 </div>
 
 <script>
@@ -517,7 +517,8 @@
   var uEmissiveLoc = null;
   var uAlphaLoc = null;
   var cubeMesh = null;
-  var ringMesh = null;
+  var sphereMesh = null;
+  var cross3dMesh = null;
   var octMesh = null;
 
   function compileShader(type, src) {
@@ -580,22 +581,72 @@
     return createMesh(v, n);
   }
 
-  function buildRingMesh(majorSegs, minorSegs, majorR, minorR) {
+  function buildSphereMesh(latSegs, lonSegs, radius) {
     var v = [];
     var n = [];
-    for (var i = 0; i < majorSegs; i++) {
-      var u0 = (i / majorSegs) * Math.PI * 2;
-      var u1 = ((i + 1) / majorSegs) * Math.PI * 2;
-      for (var j = 0; j < minorSegs; j++) {
-        var v0 = (j / minorSegs) * Math.PI * 2;
-        var v1 = ((j + 1) / minorSegs) * Math.PI * 2;
-        var pt = function (u, vv) {
-          var r = majorR + minorR * Math.cos(vv);
-          return [r * Math.cos(u), r * Math.sin(u), minorR * Math.sin(vv)];
-        };
-        pushQuad(v, n, pt(u0, v0), pt(u1, v0), pt(u1, v1), pt(u0, v1));
+    function pushSmoothTri(a, b, c) {
+      v.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+      n.push(
+        a[0] / radius, a[1] / radius, a[2] / radius,
+        b[0] / radius, b[1] / radius, b[2] / radius,
+        c[0] / radius, c[1] / radius, c[2] / radius
+      );
+    }
+    for (var i = 0; i < latSegs; i++) {
+      var phi0 = (i / latSegs) * Math.PI;
+      var phi1 = ((i + 1) / latSegs) * Math.PI;
+      for (var j = 0; j < lonSegs; j++) {
+        var th0 = (j / lonSegs) * Math.PI * 2;
+        var th1 = ((j + 1) / lonSegs) * Math.PI * 2;
+        var p00 = [radius * Math.sin(phi0) * Math.cos(th0), radius * Math.cos(phi0), radius * Math.sin(phi0) * Math.sin(th0)];
+        var p01 = [radius * Math.sin(phi0) * Math.cos(th1), radius * Math.cos(phi0), radius * Math.sin(phi0) * Math.sin(th1)];
+        var p10 = [radius * Math.sin(phi1) * Math.cos(th0), radius * Math.cos(phi1), radius * Math.sin(phi1) * Math.sin(th0)];
+        var p11 = [radius * Math.sin(phi1) * Math.cos(th1), radius * Math.cos(phi1), radius * Math.sin(phi1) * Math.sin(th1)];
+        if (i !== 0) pushSmoothTri(p00, p01, p11);
+        if (i !== latSegs - 1) pushSmoothTri(p00, p11, p10);
       }
     }
+    return createMesh(v, n);
+  }
+
+  function addBeamToArrays(v, n, ax, ay, az, bx, by, bz, thick) {
+    var dx = bx - ax, dy = by - ay, dz = bz - az;
+    var len = Math.hypot(dx, dy, dz) || 1;
+    var ux = dx / len, uy = dy / len, uz = dz / len;
+    var up = Math.abs(uy) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    var rx = up[1] * uz - up[2] * uy;
+    var ry = up[2] * ux - up[0] * uz;
+    var rz = up[0] * uy - up[1] * ux;
+    var rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl; ry /= rl; rz /= rl;
+    var vx = uy * rz - uz * ry;
+    var vy = uz * rx - ux * rz;
+    var vz = ux * ry - uy * rx;
+    var h = thick * 0.5;
+    function mk(end, o1, o2) {
+      var cx = end === 0 ? ax : bx;
+      var cy = end === 0 ? ay : by;
+      var cz = end === 0 ? az : bz;
+      return [cx + rx * o1 + vx * o2, cy + ry * o1 + vy * o2, cz + rz * o1 + vz * o2];
+    }
+    var p0 = mk(0, -h, -h), p1 = mk(0, h, -h), p2 = mk(0, h, h), p3 = mk(0, -h, h);
+    var p4 = mk(1, -h, -h), p5 = mk(1, h, -h), p6 = mk(1, h, h), p7 = mk(1, -h, h);
+    pushQuad(v, n, p0, p3, p2, p1);
+    pushQuad(v, n, p4, p5, p6, p7);
+    pushQuad(v, n, p0, p1, p5, p4);
+    pushQuad(v, n, p1, p2, p6, p5);
+    pushQuad(v, n, p2, p3, p7, p6);
+    pushQuad(v, n, p3, p0, p4, p7);
+  }
+
+  function buildCross3DMesh(armRadius, thick) {
+    var v = [];
+    var n = [];
+    var r = armRadius;
+    addBeamToArrays(v, n, -r, -r, -r, r, r, r, thick);
+    addBeamToArrays(v, n, -r, -r, r, r, r, -r, thick);
+    addBeamToArrays(v, n, -r, r, -r, r, -r, r, thick);
+    addBeamToArrays(v, n, r, -r, -r, -r, r, r, thick);
     return createMesh(v, n);
   }
 
@@ -644,7 +695,8 @@
     gl.clearColor(0.03, 0.05, 0.1, 1.0);
 
     cubeMesh = buildCubeMesh();
-    ringMesh = buildRingMesh(18, 8, 0.33, 0.09);
+    sphereMesh = buildSphereMesh(14, 20, 0.31);
+    cross3dMesh = buildCross3DMesh(0.32, 0.13);
     octMesh = buildOctMesh();
   }
 
@@ -1148,6 +1200,7 @@
       for (var w = 0; w < winLine.length; w++) winMap[winLine[w]] = true;
     }
 
+    var fadedPieces = [];
     for (var y = 0; y < gridSize; y++) {
       for (var z = 0; z < gridSize; z++) {
         for (var x = 0; x < gridSize; x++) {
@@ -1160,15 +1213,20 @@
           var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.12 : 0.02);
           var spin = isWin ? now * 2.5 : 0;
 
+          if (layerIsolate && y !== cursor.y && !isWin) {
+            var d2 = (pos[0] - ex) * (pos[0] - ex) + (pos[1] - ey) * (pos[1] - ey) + (pos[2] - ez) * (pos[2] - ez);
+            fadedPieces.push({ val: val, pos: pos, d2: d2, isLast: isLast });
+            continue;
+          }
+
           if (val === 1) {
             var xCol = isWin ? [0.98, 0.82, 0.15] : [0.2, 0.85, 0.62];
             var xEm = [xCol[0] * pulse, xCol[1] * pulse, xCol[2] * pulse];
-            drawMesh(cubeMesh, vp, pos[0], pos[1], pos[2], 0, spin, Math.PI / 4, 0.78, 0.16, 0.16, xCol, xEm, 1.0);
-            drawMesh(cubeMesh, vp, pos[0], pos[1], pos[2], 0, spin, -Math.PI / 4, 0.78, 0.16, 0.16, xCol, xEm, 1.0);
+            drawMesh(cross3dMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, xCol, xEm, 1.0);
           } else {
             var oCol = isWin ? [0.98, 0.82, 0.15] : [0.98, 0.44, 0.54];
             var oEm = [oCol[0] * pulse, oCol[1] * pulse, oCol[2] * pulse];
-            drawMesh(ringMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, oCol, oEm, 1.0);
+            drawMesh(sphereMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, oCol, oEm, 1.0);
           }
         }
       }
@@ -1205,10 +1263,9 @@
       var curEmpty = board[idx3(cursor.x, cursor.y, cursor.z)] === 0;
       if (curEmpty) {
         if (currentTurn === 1) {
-          drawMesh(cubeMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, Math.PI / 4, 0.56, 0.11, 0.11, [0.2, 0.85, 0.62], [0.1, 0.35, 0.25], 1.0);
-          drawMesh(cubeMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, -Math.PI / 4, 0.56, 0.11, 0.11, [0.2, 0.85, 0.62], [0.1, 0.35, 0.25], 1.0);
+          drawMesh(cross3dMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, 0, 0.72, 0.72, 0.72, [0.2, 0.85, 0.62], [0.1, 0.35, 0.25], 1.0);
         } else {
-          drawMesh(ringMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, 0, 0.72, 0.72, 0.72, [0.98, 0.44, 0.54], [0.35, 0.12, 0.16], 1.0);
+          drawMesh(sphereMesh, vp, cPos[0], cPos[1], cPos[2], 0, now * 1.4, 0, 0.72, 0.72, 0.72, [0.98, 0.44, 0.54], [0.35, 0.12, 0.16], 1.0);
         }
       }
     }
@@ -1216,6 +1273,15 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
+
+    fadedPieces.sort(function (a, b) { return b.d2 - a.d2; });
+    for (var fp = 0; fp < fadedPieces.length; fp++) {
+      var item = fadedPieces[fp];
+      var fCol = item.val === 1 ? [0.2, 0.85, 0.62] : [0.98, 0.44, 0.54];
+      var fMesh = item.val === 1 ? cross3dMesh : sphereMesh;
+      var fAlpha = item.isLast ? 0.34 : 0.22;
+      drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 0.86, 0.86, 0.86, fCol, [0, 0, 0], fAlpha);
+    }
 
     var layerY = cellWorld(0, cursor.y, 0)[1];
     var planeSpan = halfSpan * 1.94;
