@@ -1,4 +1,4 @@
-var CACHE_NAME = "ttt3d-v1";
+var CACHE_NAME = "ttt3d-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -31,8 +31,9 @@ self.addEventListener("activate", function (event) {
 
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
+  if (event.request.url.indexOf(self.location.origin) !== 0) return;
   event.respondWith(
-    fetch(event.request).then(function (resp) {
+    fetch(event.request, { cache: "no-cache" }).then(function (resp) {
       if (resp && resp.status === 200 && resp.type === "basic") {
         var copy = resp.clone();
         caches.open(CACHE_NAME).then(function (cache) {
