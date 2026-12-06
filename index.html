@@ -282,8 +282,24 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .install-btn[hidden] {
+  .install-btn[hidden], .resume-btn[hidden] {
     display: none;
+  }
+  .resume-btn {
+    width: 100%;
+    padding: clamp(7px, 1vh, 14px) 14px;
+    border-radius: clamp(10px, 0.95vw, 14px);
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-size: clamp(14px, min(1.35vw, 2.3vh), 24px);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .resume-btn.focused {
+    border-color: #facc15;
+    background: rgba(250, 204, 21, 0.16);
+    color: #fef08a;
   }
   .hint {
     position: absolute;
@@ -679,6 +695,7 @@
 
         <div class="menu-error" id="menuError" hidden></div>
         <button class="start-btn" id="startBtn" type="button">Начать игру (OK)</button>
+        <button class="resume-btn" id="resumeBtn" type="button" hidden>Вернуться в игру (Назад)</button>
         <button class="install-btn" id="installAppBtn" type="button" hidden>Установить приложение</button>
       </div>
 
@@ -727,6 +744,7 @@
   var menuOverlay = document.getElementById("menuOverlay");
   var menuForm = document.getElementById("menuForm");
   var startBtn = document.getElementById("startBtn");
+  var resumeBtn = document.getElementById("resumeBtn");
   var menuError = document.getElementById("menuError");
   var sizeRow = document.getElementById("sizeRow");
   var winRow = document.getElementById("winRow");
@@ -808,6 +826,7 @@
     hoverTimer: null,
     peerStatus: "online",
     peerLastSeen: 0,
+    peerLeft: false,
     hbTimer: null
   };
 
@@ -823,6 +842,8 @@
   };
 
   var state = "menu";
+  var hasGame = false;
+  var menuReturnState = "playing";
   var board = [];
   var cursor = { x: 1, y: 1, z: 1 };
   var currentTurn = 1;
@@ -1323,6 +1344,10 @@
     renderCodeSlots();
   }
 
+  function canResumeGame() {
+    return hasGame && (gameNet !== "online" || online.active);
+  }
+
   function syncMenuUI() {
     if (draftWinLen > draftSize) draftWinLen = draftSize;
     var isAi = draftMode === "ai";
@@ -1368,17 +1393,21 @@
       sideBtns[sb].classList.toggle("selected", sv === draftSide);
     }
 
+    var showResume = canResumeGame();
+    resumeBtn.hidden = !showResume;
+    var actionCount = showResume ? 2 : 1;
     visibleMenuRows = [];
     var allRows = [modeRow, diffRow, netRow, actionRow, sizeRow, winRow, sideRow, codeRow];
     for (var r = 0; r < allRows.length; r++) {
       allRows[r].classList.remove("focused");
       if (!allRows[r].hidden) visibleMenuRows.push(allRows[r]);
     }
-    if (menuRow >= visibleMenuRows.length + 1) menuRow = visibleMenuRows.length;
+    if (menuRow >= visibleMenuRows.length + actionCount) menuRow = visibleMenuRows.length + actionCount - 1;
     if (menuRow < visibleMenuRows.length) {
       visibleMenuRows[menuRow].classList.add("focused");
     }
     startBtn.classList.toggle("focused", menuRow === visibleMenuRows.length);
+    resumeBtn.classList.toggle("focused", showResume && menuRow === visibleMenuRows.length + 1);
 
     if (isOnline) {
       startBtn.textContent = isJoin ? "Войти в комнату (OK)" : "Создать комнату (OK)";
@@ -1619,6 +1648,8 @@
     moveCount = 0;
     lastMove = null;
     buildLineSegments();
+    hasGame = true;
+    online.peerLeft = false;
     online.oppCursor = null;
     online.lastHoverKey = "";
     resetCamera();
@@ -1729,10 +1760,10 @@
     moveCount++;
 
     var res = checkWinner();
+    var wasInMenu = state === "menu";
     if (res) {
       winner = res.winner;
       winLine = res.line;
-      state = "ended";
       if (winner === 1) scoreX++;
       else scoreO++;
       if (gameMode === "ai") {
@@ -1743,7 +1774,12 @@
         endTitle.textContent = "Победа " + (winner === 1 ? "X" : "O") + "!";
       }
       endSub.textContent = "OK — новая партия · Назад — настройки поля";
-      endBanner.className = "banner visible";
+      if (wasInMenu) {
+        menuReturnState = "ended";
+      } else {
+        state = "ended";
+        endBanner.className = "banner visible";
+      }
       playTone(523, 0.14, "triangle", 0.08, 1046);
       updateGameHud();
       return true;
@@ -1751,10 +1787,14 @@
     if (moveCount >= board.length) {
       winner = 0;
       winLine = null;
-      state = "ended";
       endTitle.textContent = "Ничья!";
       endSub.textContent = "OK — новая партия · Назад — настройки поля";
-      endBanner.className = "banner visible";
+      if (wasInMenu) {
+        menuReturnState = "ended";
+      } else {
+        state = "ended";
+        endBanner.className = "banner visible";
+      }
       playTone(360, 0.2, "sine", 0.07, 260);
       updateGameHud();
       return true;
@@ -2518,6 +2558,7 @@
     online.oppCursor = null;
     online.lastHoverKey = "";
     online.peerStatus = "online";
+    online.peerLeft = false;
     online.rematchLocal = false;
     online.rematchPeer = false;
     updatePeerPill();
@@ -2527,6 +2568,7 @@
 
   function getLocalPresenceState() {
     if (document.visibilityState === "hidden" || !document.hasFocus()) return "away";
+    if (state === "menu") return "menu";
     return "online";
   }
 
@@ -2543,7 +2585,7 @@
     online.hbTimer = setInterval(function () {
       if (!online.active) return;
       sendOnlinePresence(getLocalPresenceState());
-      if (online.peerStatus !== "menu" && online.peerStatus !== "closed" && Date.now() - online.peerLastSeen > 12000) {
+      if (online.peerStatus !== "closed" && !online.peerLeft && Date.now() - online.peerLastSeen > 12000) {
         online.peerStatus = "stale";
         updatePeerPill();
       }
@@ -2601,8 +2643,8 @@
       });
       lobbyBox.hidden = true;
       menuForm.hidden = false;
-      startOnlinePresenceHeartbeat();
       startRound(false, { hostSide: hostSide, useCoin: useCoin, coinSeed: coinSeed });
+      startOnlinePresenceHeartbeat();
       return;
     }
 
@@ -2620,8 +2662,8 @@
       lobbyBox.hidden = true;
       menuForm.hidden = false;
       sendOnlineMsg({ type: "ack", matchId: online.matchId });
-      startOnlinePresenceHeartbeat();
       startRound(false, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
+      startOnlinePresenceHeartbeat();
       return;
     }
 
@@ -2637,12 +2679,14 @@
 
     online.peerLastSeen = Date.now();
     if (msg.type === "presence") {
-      online.peerStatus = msg.state === "closed" ? "closed" : (msg.state === "away" ? "away" : "online");
-      if (online.peerStatus === "closed") {
-        online.oppCursor = null;
-        updateCoordLabel();
+      if (!online.peerLeft) {
+        online.peerStatus = msg.state === "closed" ? "closed" : (msg.state === "away" ? "away" : (msg.state === "menu" ? "menu" : "online"));
+        if (online.peerStatus === "closed") {
+          online.oppCursor = null;
+          updateCoordLabel();
+        }
+        updatePeerPill();
       }
-      updatePeerPill();
       return;
     }
     if (online.peerStatus === "stale") {
@@ -2657,7 +2701,8 @@
         coinBanner.className = "coin-banner";
         state = "playing";
       }
-      if (state === "playing" && currentTurn === msg.who && board[idx3(msg.x, msg.y, msg.z)] === 0) {
+      var inLiveMatch = state === "playing" || (state === "menu" && menuReturnState === "playing");
+      if (inLiveMatch && currentTurn === msg.who && board[idx3(msg.x, msg.y, msg.z)] === 0) {
         online.oppCursor = null;
         online.lastHoverKey = "";
         cursor.x = msg.x;
@@ -2668,7 +2713,7 @@
         if (!endedByOpp) notifyOnlineHover(true);
       }
     } else if (msg.type === "hover") {
-      if (state === "playing" && msg.who === currentTurn && msg.who !== online.mySide) {
+      if ((state === "playing" || (state === "menu" && menuReturnState === "playing")) && msg.who === currentTurn && msg.who !== online.mySide) {
         if (msg.x >= 0 && msg.x < gridSize && msg.y >= 0 && msg.y < gridSize && msg.z >= 0 && msg.z < gridSize) {
           online.oppCursor = { x: msg.x, y: msg.y, z: msg.z, who: msg.who };
           updateCoordLabel();
@@ -2693,22 +2738,28 @@
       startRound(true, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
     } else if (msg.type === "leave") {
       online.peerStatus = "menu";
+      online.peerLeft = true;
       online.oppCursor = null;
       updatePeerPill();
       updateCoordLabel();
-      if (state === "playing" || state === "ended" || state === "coin") {
+      if (state === "playing" || state === "ended" || state === "coin" || state === "menu") {
         coinAnim.active = false;
         coinBanner.className = "coin-banner";
-        state = "ended";
         endTitle.textContent = "Соперник вышел";
         endSub.textContent = "Назад — вернуться в меню";
-        endBanner.className = "banner visible";
+        if (state === "menu") {
+          menuReturnState = "ended";
+        } else {
+          state = "ended";
+          endBanner.className = "banner visible";
+        }
       }
     }
   }
 
   function createOnlineRoom() {
-    closeOnlineRoom(false);
+    closeOnlineRoom(true);
+    hasGame = false;
     var code = String(1000 + Math.floor(Math.random() * 9000));
     online.role = "host";
     online.code = code;
@@ -2741,7 +2792,8 @@
       setMenuError("Введите 4 цифры кода комнаты");
       return;
     }
-    closeOnlineRoom(false);
+    closeOnlineRoom(true);
+    hasGame = false;
     var code = joinCode;
     online.role = "guest";
     online.code = code;
@@ -2783,7 +2835,7 @@
       }
       return;
     }
-    closeOnlineRoom(false);
+    closeOnlineRoom(true);
     gridSize = draftSize;
     winLen = draftWinLen;
     gameMode = draftMode;
@@ -2800,9 +2852,11 @@
       }
       return;
     }
+    var showResume = canResumeGame();
+    var actionCount = showResume ? 2 : 1;
     var activeRow = menuRow < visibleMenuRows.length ? visibleMenuRows[menuRow] : null;
-    var activeKey = activeRow ? activeRow.getAttribute("data-key") : "start";
-    var rowCount = visibleMenuRows.length + 1;
+    var activeKey = activeRow ? activeRow.getAttribute("data-key") : (menuRow === visibleMenuRows.length ? "start" : "resume");
+    var rowCount = visibleMenuRows.length + actionCount;
 
     if (!codeRow.hidden && (/^[0-9]$/.test(key) || (code >= 48 && code <= 57) || (code >= 96 && code <= 105))) {
       var digit = /^[0-9]$/.test(key) ? key : String(code >= 96 ? code - 96 : code - 48);
@@ -2852,7 +2906,11 @@
       playTone(540, 0.04, "sine", 0.04, 620);
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       ensureAudio();
-      if (activeKey === "start" || (activeKey === "code" && joinCode.length === 4)) {
+      if (activeKey === "resume") {
+        if (document.activeElement === codeInput) codeInput.blur();
+        resumeFromMenu();
+        playTone(480, 0.08, "triangle", 0.05, 620);
+      } else if (activeKey === "start" || (activeKey === "code" && joinCode.length === 4)) {
         if (document.activeElement === codeInput) codeInput.blur();
         submitMenuAction();
         playTone(520, 0.12, "triangle", 0.07, 760);
@@ -2864,10 +2922,8 @@
         playTone(500, 0.05, "sine", 0.04, 580);
       }
     } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-      if (board.length > 0 && state === "menu" && gameNet !== "online") {
-        menuOverlay.className = "overlay hidden";
-        state = winner !== 0 || moveCount >= board.length ? "ended" : "playing";
-        cam.targetDist = defaultCamDist(gridSize);
+      if (canResumeGame()) {
+        resumeFromMenu();
       } else {
         try {
           window.close();
@@ -2882,10 +2938,42 @@
     updateGameHud();
   }
 
+  function resumeFromMenu() {
+    if (!canResumeGame()) return;
+    lobbyBox.hidden = true;
+    menuForm.hidden = false;
+    menuOverlay.className = "overlay hidden";
+    state = (winner !== 0 || moveCount >= board.length || (gameNet === "online" && online.peerLeft)) ? "ended" : (menuReturnState || "playing");
+    endBanner.className = state === "ended" ? "banner visible" : "banner";
+    cam.targetDist = defaultCamDist(gridSize);
+    updateGameHud();
+    if (gameNet === "online" && online.active) {
+      sendOnlinePresence(getLocalPresenceState());
+      notifyOnlineHover(true);
+    } else if (state === "playing" && gameMode === "ai" && currentTurn === aiSide) {
+      scheduleAiTurnIfNeeded();
+    }
+  }
+
   function openMenu() {
-    closeOnlineRoom(true);
-    coinAnim.active = false;
-    coinBanner.className = "coin-banner";
+    if (coinAnim.active) {
+      coinAnim.active = false;
+      coinBanner.className = "coin-banner";
+      if (coinAnim.onDone) {
+        var doneCb = coinAnim.onDone;
+        coinAnim.onDone = null;
+        doneCb();
+      }
+    }
+    if (aiTimer) {
+      clearTimeout(aiTimer);
+      aiTimer = null;
+    }
+    if (state !== "menu") {
+      menuReturnState = (winner !== 0 || moveCount >= board.length || (gameNet === "online" && online.peerLeft)) ? "ended" : "playing";
+    }
+    lobbyBox.hidden = true;
+    menuForm.hidden = false;
     draftSize = gridSize;
     draftWinLen = winLen;
     draftMode = gameMode;
@@ -2897,6 +2985,9 @@
     endBanner.className = "banner";
     menuOverlay.className = "overlay";
     syncMenuUI();
+    if (online.active && online.matchId) {
+      sendOnlinePresence(getLocalPresenceState());
+    }
   }
 
   function raycastCellAt(clientX, clientY) {
@@ -3253,6 +3344,16 @@
   startBtn.addEventListener("click", function () {
     ensureAudio();
     submitMenuAction();
+  });
+  resumeBtn.addEventListener("click", function () {
+    ensureAudio();
+    resumeFromMenu();
+  });
+  menuOverlay.addEventListener("click", function (e) {
+    if (e.target === menuOverlay && lobbyBox.hidden && canResumeGame()) {
+      ensureAudio();
+      resumeFromMenu();
+    }
   });
 
   window.addEventListener("resize", resize);
