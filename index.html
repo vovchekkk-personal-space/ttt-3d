@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>3D Крестики-Нолики — VIDAA TV</title>
 <link rel="icon" type="image/png" href="icon.png">
 <style>
@@ -33,6 +33,7 @@
     height: 100%;
     display: block;
     cursor: grab;
+    touch-action: none;
   }
   #glCanvas:active {
     cursor: grabbing;
@@ -175,19 +176,108 @@
     position: absolute;
     left: 2.5vw;
     bottom: 6vh;
-    padding: 10px 16px;
-    background: rgba(9, 14, 28, 0.78);
+    padding: 10px 14px;
+    background: rgba(9, 14, 28, 0.82);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 14px;
-    font-size: clamp(13px, 1.35vw, 19px);
+    font-size: clamp(13px, 1.3vw, 18px);
     color: #cbd5e1;
-    pointer-events: none;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
   }
   .coord-card strong {
     color: #38bdf8;
+  }
+  .tool-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tool-btn {
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #e2e8f0;
+    font-size: clamp(12px, 1.2vw, 16px);
+    font-weight: 700;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tool-btn:active {
+    background: rgba(56, 189, 248, 0.3);
+  }
+  .banner-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .banner-btn {
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: none;
+    background: #facc15;
+    color: #1c1903;
+    font-size: clamp(14px, 1.4vw, 18px);
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .banner-btn.secondary {
+    background: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+  }
+  .hint-mobile {
+    display: none;
+  }
+  @media (max-width: 768px) {
+    .hud {
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      padding: 8px 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .brand {
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .stats {
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .side-panel {
+      right: 10px;
+      padding: 8px 6px;
+      gap: 6px;
+    }
+    .layer-btn {
+      min-width: 48px;
+      min-height: 38px;
+      padding: 6px 8px;
+    }
+    .coord-card {
+      left: 10px;
+      bottom: 34px;
+      padding: 8px 10px;
+    }
+    .hint-desktop {
+      display: none;
+    }
+    .hint-mobile {
+      display: inline;
+    }
+    .menu-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .opt-btn {
+      padding: 8px 14px;
+    }
   }
   .hint {
     position: absolute;
@@ -301,14 +391,15 @@
     top: 12vh;
     left: 50%;
     transform: translateX(-50%);
-    padding: 1.2vh 2.4vw;
+    padding: 1.4vh 2.4vw;
     border-radius: 16px;
-    background: rgba(15, 23, 42, 0.92);
+    background: rgba(15, 23, 42, 0.94);
     border: 2px solid #facc15;
     box-shadow: 0 18px 42px rgba(0, 0, 0, 0.7);
     text-align: center;
     display: none;
-    pointer-events: none;
+    pointer-events: auto;
+    max-width: 90vw;
   }
   .banner.visible {
     display: block;
@@ -347,12 +438,20 @@
 
   <div class="coord-card" id="coordCard">
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
-    <div>Прозрачность [9]: <strong id="isoText">0.75</strong></div>
+    <div class="tool-row">
+      <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.80</strong></button>
+      <button class="tool-btn" id="resetViewBtn" type="button">Сброс [5]</button>
+      <button class="tool-btn" id="menuBtn" type="button">Меню</button>
+    </div>
   </div>
 
   <div class="banner" id="endBanner">
     <h2 id="endTitle">Победа X!</h2>
     <p id="endSub">OK — новая партия · Назад — настройки поля</p>
+    <div class="banner-actions">
+      <button class="banner-btn" id="rematchBtn" type="button">Новая партия</button>
+      <button class="banner-btn secondary" id="endMenuBtn" type="button">Настройки</button>
+    </div>
   </div>
 
   <div class="overlay" id="menuOverlay">
@@ -390,7 +489,10 @@
     </div>
   </div>
 
-  <div class="hint">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — прозрачность · OK — ход · Назад — меню</div>
+  <div class="hint">
+    <span class="hint-desktop">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — прозрачность · OK — ход · Назад — меню</span>
+    <span class="hint-mobile">Свайп — вращать 3D · Пинч — зум · Тап по слою — ход · Справа — слой Y</span>
+  </div>
 </div>
 
 <script>
@@ -404,6 +506,11 @@
   var layerStack = document.getElementById("layerStack");
   var coordText = document.getElementById("coordText");
   var isoText = document.getElementById("isoText");
+  var opacityBtn = document.getElementById("opacityBtn");
+  var resetViewBtn = document.getElementById("resetViewBtn");
+  var menuBtn = document.getElementById("menuBtn");
+  var rematchBtn = document.getElementById("rematchBtn");
+  var endMenuBtn = document.getElementById("endMenuBtn");
   var endBanner = document.getElementById("endBanner");
   var endTitle = document.getElementById("endTitle");
   var endSub = document.getElementById("endSub");
@@ -432,8 +539,8 @@
   var winLine = null;
   var winner = 0;
   var moveCount = 0;
-  var OPACITIES = [0.5, 0.75, 1.0];
-  var opacityIdx = 1;
+  var OPACITIES = [0.8, 0.9, 1.0];
+  var opacityIdx = 0;
   var lastMove = null;
   var aiTimer = null;
   var lineSegments = [];
@@ -1166,9 +1273,10 @@
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
     var aspect = canvas.width / Math.max(1, canvas.height);
+    var effDist = aspect < 1 ? cam.dist / Math.max(0.55, aspect * 1.2) : cam.dist;
     var proj = mat4Perspective(44 * Math.PI / 180, aspect, 0.5, 90.0);
-    var ey = cam.dist * Math.sin(cam.pitch);
-    var horiz = cam.dist * Math.cos(cam.pitch);
+    var ey = effDist * Math.sin(cam.pitch);
+    var horiz = effDist * Math.cos(cam.pitch);
     var ex = horiz * Math.sin(cam.yaw);
     var ez = horiz * Math.cos(cam.yaw);
     var view = mat4LookAt([ex, ey, ez], [0, 0, 0], [0, 1, 0]);
@@ -1215,7 +1323,7 @@
           var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.14 : 0.05);
           var spin = isWin ? now * 2.5 : 0;
 
-          if (pieceAlpha < 1.0 && !isWin) {
+          if (pieceAlpha < 1.0 && y !== cursor.y && !isWin) {
             var d2 = (pos[0] - ex) * (pos[0] - ex) + (pos[1] - ey) * (pos[1] - ey) + (pos[2] - ez) * (pos[2] - ez);
             translucentPieces.push({ val: val, pos: pos, d2: d2, pulse: pulse });
             continue;
@@ -1377,6 +1485,62 @@
     }
   }
 
+  function cycleOpacity() {
+    opacityIdx = (opacityIdx + 1) % OPACITIES.length;
+    playTone(500 + opacityIdx * 90, 0.05, "sine", 0.04, 580 + opacityIdx * 90);
+    updateGameHud();
+  }
+
+  function openMenu() {
+    state = "menu";
+    endBanner.className = "banner";
+    menuOverlay.className = "overlay";
+    syncMenuUI();
+  }
+
+  function pickCellAt(clientX, clientY) {
+    if (state !== "playing") return;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var aspect = w / Math.max(1, h);
+    var ndcX = (clientX / w) * 2 - 1;
+    var ndcY = 1 - (clientY / h) * 2;
+    var ey = (aspect < 1 ? cam.dist / Math.max(0.55, aspect * 1.2) : cam.dist) * Math.sin(cam.pitch);
+    var horiz = (aspect < 1 ? cam.dist / Math.max(0.55, aspect * 1.2) : cam.dist) * Math.cos(cam.pitch);
+    var ex = horiz * Math.sin(cam.yaw);
+    var ez = horiz * Math.cos(cam.yaw);
+    var flen = Math.hypot(ex, ey, ez) || 1;
+    var fx = -ex / flen;
+    var fy = -ey / flen;
+    var fz = -ez / flen;
+    var rx = -fz;
+    var rz = fx;
+    var rlen = Math.hypot(rx, rz) || 1;
+    rx /= rlen;
+    rz /= rlen;
+    var ux = -fy * rz;
+    var uy = rz * fx - rx * fz;
+    var uz = fy * rx;
+    var tanHalf = Math.tan(22 * Math.PI / 180);
+    var dx = fx + rx * (ndcX * tanHalf * aspect) + ux * (ndcY * tanHalf);
+    var dy = fy + uy * (ndcY * tanHalf);
+    var dz = fz + rz * (ndcX * tanHalf * aspect) + uz * (ndcY * tanHalf);
+    if (Math.abs(dy) < 0.001) return;
+    var planeY = cellWorld(0, cursor.y, 0)[1] - 0.35;
+    var t = (planeY - ey) / dy;
+    if (t <= 0) return;
+    var hx = ex + dx * t;
+    var hz = ez + dz * t;
+    var half = (gridSize - 1) * 0.5;
+    var gx = Math.round(hx / 1.15 + half);
+    var gz = Math.round(hz / 1.15 + half);
+    if (gx >= 0 && gx < gridSize && gz >= 0 && gz < gridSize) {
+      cursor.x = gx;
+      cursor.z = gz;
+      placeAtCursor();
+    }
+  }
+
   document.addEventListener("keydown", function (e) {
     var code = e.keyCode || e.which;
     var key = e.key || "";
@@ -1422,18 +1586,13 @@
       resetCamera();
     } else if (key === "9" || code === 57 || code === 105 || key === "v" || key === "V") {
       e.preventDefault();
-      opacityIdx = (opacityIdx + 1) % OPACITIES.length;
-      playTone(500 + opacityIdx * 90, 0.05, "sine", 0.04, 580 + opacityIdx * 90);
-      updateGameHud();
+      cycleOpacity();
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       e.preventDefault();
       placeAtCursor();
     } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
       e.preventDefault();
-      state = "menu";
-      endBanner.className = "banner";
-      menuOverlay.className = "overlay";
-      syncMenuUI();
+      openMenu();
     }
   });
 
@@ -1456,54 +1615,88 @@
     cam.targetPitch = Math.max(-0.7, Math.min(1.38, cam.targetPitch + dy * 0.007));
   });
   window.addEventListener("mouseup", function (e) {
-    var wasClick = drag.active && !drag.moved && state === "playing";
+    var wasClick = drag.active && !drag.moved;
     drag.active = false;
-    if (!wasClick) return;
-    var w = window.innerWidth;
-    var h = window.innerHeight;
-    var aspect = w / Math.max(1, h);
-    var ndcX = (e.clientX / w) * 2 - 1;
-    var ndcY = 1 - (e.clientY / h) * 2;
-    var ey = cam.dist * Math.sin(cam.pitch);
-    var horiz = cam.dist * Math.cos(cam.pitch);
-    var ex = horiz * Math.sin(cam.yaw);
-    var ez = horiz * Math.cos(cam.yaw);
-    var flen = Math.hypot(ex, ey, ez) || 1;
-    var fx = -ex / flen;
-    var fy = -ey / flen;
-    var fz = -ez / flen;
-    var rx = -fz;
-    var rz = fx;
-    var rlen = Math.hypot(rx, rz) || 1;
-    rx /= rlen;
-    rz /= rlen;
-    var ux = -fy * rz;
-    var uy = rz * fx - rx * fz;
-    var uz = fy * rx;
-    var tanHalf = Math.tan(22 * Math.PI / 180);
-    var dx = fx + rx * (ndcX * tanHalf * aspect) + ux * (ndcY * tanHalf);
-    var dy = fy + uy * (ndcY * tanHalf);
-    var dz = fz + rz * (ndcX * tanHalf * aspect) + uz * (ndcY * tanHalf);
-    if (Math.abs(dy) < 0.001) return;
-    var planeY = cellWorld(0, cursor.y, 0)[1] - 0.35;
-    var t = (planeY - ey) / dy;
-    if (t <= 0) return;
-    var hx = ex + dx * t;
-    var hz = ez + dz * t;
-    var half = (gridSize - 1) * 0.5;
-    var gx = Math.round(hx / 1.15 + half);
-    var gz = Math.round(hz / 1.15 + half);
-    if (gx >= 0 && gx < gridSize && gz >= 0 && gz < gridSize) {
-      cursor.x = gx;
-      cursor.z = gz;
-      placeAtCursor();
-    }
+    if (wasClick) pickCellAt(e.clientX, e.clientY);
   });
   canvas.addEventListener("wheel", function (e) {
     if (state === "menu") return;
     e.preventDefault();
     cam.targetDist = Math.max(4.5, Math.min(20, cam.targetDist + e.deltaY * 0.006));
   }, { passive: false });
+
+  var touchState = { mode: "none", x: 0, y: 0, startX: 0, startY: 0, moved: false, pinchDist: 0 };
+  canvas.addEventListener("touchstart", function (e) {
+    if (state === "menu") return;
+    e.preventDefault();
+    ensureAudio();
+    if (e.touches.length === 1) {
+      var t = e.touches[0];
+      touchState.mode = "orbit";
+      touchState.x = t.clientX;
+      touchState.y = t.clientY;
+      touchState.startX = t.clientX;
+      touchState.startY = t.clientY;
+      touchState.moved = false;
+    } else if (e.touches.length === 2) {
+      var a = e.touches[0];
+      var b = e.touches[1];
+      touchState.mode = "pinch";
+      touchState.moved = true;
+      touchState.pinchDist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchmove", function (e) {
+    if (state === "menu") return;
+    e.preventDefault();
+    if (e.touches.length === 1 && touchState.mode === "orbit") {
+      var t = e.touches[0];
+      var dx = t.clientX - touchState.x;
+      var dy = t.clientY - touchState.y;
+      if (Math.hypot(t.clientX - touchState.startX, t.clientY - touchState.startY) > 8) {
+        touchState.moved = true;
+      }
+      touchState.x = t.clientX;
+      touchState.y = t.clientY;
+      cam.targetYaw -= dx * 0.01;
+      cam.targetPitch = Math.max(-0.7, Math.min(1.38, cam.targetPitch + dy * 0.009));
+    } else if (e.touches.length === 2) {
+      var a = e.touches[0];
+      var b = e.touches[1];
+      var d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+      if (touchState.mode === "pinch" && touchState.pinchDist > 0) {
+        var delta = touchState.pinchDist - d;
+        cam.targetDist = Math.max(4.5, Math.min(20, cam.targetDist + delta * 0.025));
+      }
+      touchState.mode = "pinch";
+      touchState.moved = true;
+      touchState.pinchDist = d;
+    }
+  }, { passive: false });
+  canvas.addEventListener("touchend", function (e) {
+    if (state === "menu") return;
+    e.preventDefault();
+    if (e.touches.length === 0) {
+      if (touchState.mode === "orbit" && !touchState.moved) {
+        pickCellAt(touchState.startX, touchState.startY);
+      }
+      touchState.mode = "none";
+    } else if (e.touches.length === 1) {
+      touchState.mode = "orbit";
+      touchState.x = e.touches[0].clientX;
+      touchState.y = e.touches[0].clientY;
+      touchState.moved = true;
+    }
+  }, { passive: false });
+
+  opacityBtn.addEventListener("click", cycleOpacity);
+  resetViewBtn.addEventListener("click", resetCamera);
+  menuBtn.addEventListener("click", openMenu);
+  rematchBtn.addEventListener("click", function () {
+    ensureAudio();
+    startRound(true);
+  });
+  endMenuBtn.addEventListener("click", openMenu);
 
   for (var sb = 0; sb < sizeBtns.length; sb++) {
     sizeBtns[sb].addEventListener("click", function () {
