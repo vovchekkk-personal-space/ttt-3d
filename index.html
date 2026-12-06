@@ -460,6 +460,8 @@
   <div class="coord-card" id="coordCard">
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
     <div class="tool-row">
+      <button class="tool-btn" id="zoomInBtn" type="button">+ [3]</button>
+      <button class="tool-btn" id="zoomOutBtn" type="button">− [0]</button>
       <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.70</strong></button>
       <button class="tool-btn" id="resetViewBtn" type="button">Сброс [5]</button>
       <button class="tool-btn" id="menuBtn" type="button">Меню</button>
@@ -512,7 +514,7 @@
   </div>
 
   <div class="hint">
-    <span class="hint-desktop">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать 3D (мышь) · 5 — сброс вида · 9 — прозрачность · OK — ход · Назад — меню</span>
+    <span class="hint-desktop">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать · 3/0 или +/- — зум · 5 — сброс · 9 — прозрачность · OK — ход · Назад — меню</span>
     <span class="hint-mobile">Свайп — вращать 3D · Пинч — зум · Тап по слою — ход · Справа — слой Y</span>
   </div>
 </div>
@@ -528,6 +530,8 @@
   var layerStack = document.getElementById("layerStack");
   var coordText = document.getElementById("coordText");
   var isoText = document.getElementById("isoText");
+  var zoomInBtn = document.getElementById("zoomInBtn");
+  var zoomOutBtn = document.getElementById("zoomOutBtn");
   var opacityBtn = document.getElementById("opacityBtn");
   var resetViewBtn = document.getElementById("resetViewBtn");
   var menuBtn = document.getElementById("menuBtn");
@@ -551,6 +555,9 @@
   var gridSize = 3;
   var winLen = 3;
   var gameMode = "ai";
+  var draftSize = 3;
+  var draftWinLen = 3;
+  var draftMode = "ai";
   var menuRow = 0;
 
   var state = "menu";
@@ -948,24 +955,27 @@
   }
 
   function syncMenuUI() {
-    if (winLen > gridSize) winLen = gridSize;
+    if (draftWinLen > draftSize) draftWinLen = draftSize;
     for (var i = 0; i < sizeBtns.length; i++) {
       var s = Number(sizeBtns[i].getAttribute("data-size"));
-      sizeBtns[i].classList.toggle("selected", s === gridSize);
+      sizeBtns[i].classList.toggle("selected", s === draftSize);
     }
     for (var j = 0; j < winBtns.length; j++) {
       var w = Number(winBtns[j].getAttribute("data-win"));
-      winBtns[j].classList.toggle("disabled", w > gridSize);
-      winBtns[j].classList.toggle("selected", w === winLen);
+      winBtns[j].classList.toggle("disabled", w > draftSize);
+      winBtns[j].classList.toggle("selected", w === draftWinLen);
     }
     for (var k = 0; k < modeBtns.length; k++) {
       var m = modeBtns[k].getAttribute("data-mode");
-      modeBtns[k].classList.toggle("selected", m === gameMode);
+      modeBtns[k].classList.toggle("selected", m === draftMode);
     }
     for (var r = 0; r < menuRows.length; r++) {
       menuRows[r].classList.toggle("focused", r === menuRow);
     }
     startBtn.classList.toggle("focused", menuRow === 3);
+    if (state === "menu") {
+      cam.targetDist = defaultCamDist(draftSize);
+    }
   }
 
   function idx3(x, y, z) {
@@ -1005,10 +1015,18 @@
     }
   }
 
+  function defaultCamDist(sz) {
+    return sz === 3 ? 6.8 : (sz === 5 ? 10.6 : 14.4);
+  }
+
   function resetCamera() {
     cam.targetYaw = 0.68;
     cam.targetPitch = 0.54;
-    cam.targetDist = gridSize === 3 ? 6.8 : (gridSize === 5 ? 10.6 : 14.4);
+    cam.targetDist = defaultCamDist(state === "menu" ? draftSize : gridSize);
+  }
+
+  function zoomCamera(delta) {
+    cam.targetDist = Math.max(4.0, Math.min(22.0, cam.targetDist + delta));
   }
 
   function buildLayerStack() {
@@ -1021,7 +1039,8 @@
       var count = 0;
       for (var z = 0; z < gridSize; z++) {
         for (var x = 0; x < gridSize; x++) {
-          if (board[idx3(x, y, z)] !== 0) count++;
+          var cellVal = board[idx3(x, y, z)];
+          if (cellVal === 1 || cellVal === 2) count++;
         }
       }
       btn.innerHTML = "<span>Y" + (y + 1) + "</span><span class='layer-dot" + (count > 0 ? " has-marks" : "") + "'></span>";
@@ -1306,7 +1325,10 @@
     var vp = mat4Multiply(proj, view);
 
     var now = performance.now() / 1000;
-    var halfSpan = ((gridSize - 1) * 0.5 + 0.65) * 1.15;
+    var viewSize = state === "menu" ? draftSize : gridSize;
+    var showBoard = board.length === viewSize * viewSize * viewSize && (state !== "menu" || draftSize === gridSize);
+    var activeLayer = showBoard ? Math.min(cursor.y, viewSize - 1) : Math.floor(viewSize / 2);
+    var halfSpan = ((viewSize - 1) * 0.5 + 0.65) * 1.15;
 
     gl.disable(gl.BLEND);
     gl.depthMask(true);
@@ -1328,44 +1350,46 @@
     }
 
     var winMap = {};
-    if (winLine) {
+    if (showBoard && winLine) {
       for (var w = 0; w < winLine.length; w++) winMap[winLine[w]] = true;
     }
 
     var pieceAlpha = OPACITIES[opacityIdx];
     var translucentPieces = [];
-    for (var y = 0; y < gridSize; y++) {
-      for (var z = 0; z < gridSize; z++) {
-        for (var x = 0; x < gridSize; x++) {
-          var id = idx3(x, y, z);
-          var val = board[id];
-          if (val === 0) continue;
-          var pos = cellWorld(x, y, z);
-          var isWin = !!winMap[id];
-          var isLast = lastMove && lastMove.x === x && lastMove.y === y && lastMove.z === z;
-          var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.14 : 0.05);
-          var spin = isWin ? now * 2.5 : 0;
+    if (showBoard) {
+      for (var y = 0; y < viewSize; y++) {
+        for (var z = 0; z < viewSize; z++) {
+          for (var x = 0; x < viewSize; x++) {
+            var id = (y * viewSize + z) * viewSize + x;
+            var val = board[id];
+            if (val !== 1 && val !== 2) continue;
+            var pos = [(x - (viewSize - 1) * 0.5) * 1.15, (y - (viewSize - 1) * 0.5) * 1.15, (z - (viewSize - 1) * 0.5) * 1.15];
+            var isWin = !!winMap[id];
+            var isLast = lastMove && lastMove.x === x && lastMove.y === y && lastMove.z === z;
+            var pulse = isWin ? (0.3 + 0.2 * Math.sin(now * 8)) : (isLast ? 0.14 : 0.05);
+            var spin = isWin ? now * 2.5 : 0;
 
-          if (pieceAlpha < 1.0 && y !== cursor.y && !isWin) {
-            var d2 = (pos[0] - ex) * (pos[0] - ex) + (pos[1] - ey) * (pos[1] - ey) + (pos[2] - ez) * (pos[2] - ez);
-            translucentPieces.push({ val: val, pos: pos, d2: d2, pulse: pulse });
-            continue;
-          }
+            if (pieceAlpha < 1.0 && y !== activeLayer && !isWin) {
+              var d2 = (pos[0] - ex) * (pos[0] - ex) + (pos[1] - ey) * (pos[1] - ey) + (pos[2] - ez) * (pos[2] - ez);
+              translucentPieces.push({ val: val, pos: pos, d2: d2, pulse: pulse });
+              continue;
+            }
 
-          if (val === 1) {
-            var xCol = isWin ? [0.98, 0.82, 0.15] : [0.2, 0.85, 0.62];
-            var xEm = [xCol[0] * pulse, xCol[1] * pulse, xCol[2] * pulse];
-            drawMesh(cross3dMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, xCol, xEm, 1.0);
-          } else {
-            var oCol = isWin ? [0.98, 0.82, 0.15] : [0.98, 0.44, 0.54];
-            var oEm = [oCol[0] * pulse, oCol[1] * pulse, oCol[2] * pulse];
-            drawMesh(sphereMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, oCol, oEm, 1.0);
+            if (val === 1) {
+              var xCol = isWin ? [0.98, 0.82, 0.15] : [0.2, 0.85, 0.62];
+              var xEm = [xCol[0] * pulse, xCol[1] * pulse, xCol[2] * pulse];
+              drawMesh(cross3dMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, xCol, xEm, 1.0);
+            } else {
+              var oCol = isWin ? [0.98, 0.82, 0.15] : [0.98, 0.44, 0.54];
+              var oEm = [oCol[0] * pulse, oCol[1] * pulse, oCol[2] * pulse];
+              drawMesh(sphereMesh, vp, pos[0], pos[1], pos[2], 0, spin, 0, 1.0, 1.0, 1.0, oCol, oEm, 1.0);
+            }
           }
         }
       }
     }
 
-    if (winLine && winLine.length >= 2) {
+    if (showBoard && winLine && winLine.length >= 2) {
       var pStart = idxToCoords(winLine[0]);
       var pEnd = idxToCoords(winLine[winLine.length - 1]);
       var wA = cellWorld(pStart.x, pStart.y, pStart.z);
@@ -1415,18 +1439,20 @@
       drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 1.0, 1.0, 1.0, fCol, [fCol[0] * item.pulse, fCol[1] * item.pulse, fCol[2] * item.pulse], pieceAlpha);
     }
 
-    var layerY = cellWorld(0, cursor.y, 0)[1];
+    var viewHalf = (viewSize - 1) * 0.5;
+    var layerY = (activeLayer - viewHalf) * 1.15;
     var planeSpan = halfSpan * 1.94;
     drawMesh(cubeMesh, vp, 0, layerY - 0.45, 0, 0, 0, 0, planeSpan, 0.02, planeSpan, [0.22, 0.74, 0.97], [0.05, 0.18, 0.28], 0.16);
 
-    for (var ly = 0; ly < gridSize; ly++) {
-      var isActLayer = ly === cursor.y;
-      for (var lz = 0; lz < gridSize; lz++) {
-        for (var lx = 0; lx < gridSize; lx++) {
-          if (board[idx3(lx, ly, lz)] !== 0) continue;
-          var cellP = cellWorld(lx, ly, lz);
+    for (var ly = 0; ly < viewSize; ly++) {
+      var isActLayer = ly === activeLayer;
+      for (var lz = 0; lz < viewSize; lz++) {
+        for (var lx = 0; lx < viewSize; lx++) {
+          var cellValAt = showBoard ? board[(ly * viewSize + lz) * viewSize + lx] : 0;
+          if (cellValAt === 1 || cellValAt === 2) continue;
+          var cellP = [(lx - viewHalf) * 1.15, (ly - viewHalf) * 1.15, (lz - viewHalf) * 1.15];
           if (isActLayer) {
-            var isRowCol = lx === cursor.x || lz === cursor.z;
+            var isRowCol = showBoard && (lx === cursor.x || lz === cursor.z);
             var padCol = isRowCol ? [0.22, 0.74, 0.97] : [0.35, 0.48, 0.7];
             var padAlpha = isRowCol ? 0.42 : 0.22;
             drawMesh(cubeMesh, vp, cellP[0], cellP[1] - 0.42, cellP[2], 0, 0, 0, 0.78, 0.03, 0.78, padCol, [0, 0, 0], padAlpha);
@@ -1474,21 +1500,24 @@
     } else if (key === "ArrowLeft" || code === 37 || key === "ArrowRight" || code === 39) {
       var dir = (key === "ArrowRight" || code === 39) ? 1 : -1;
       if (menuRow === 0) {
-        var si = (SIZES.indexOf(gridSize) + dir + SIZES.length) % SIZES.length;
-        gridSize = SIZES[si];
+        var si = (SIZES.indexOf(draftSize) + dir + SIZES.length) % SIZES.length;
+        draftSize = SIZES[si];
       } else if (menuRow === 1) {
-        var allowed = WINS.filter(function (w) { return w <= gridSize; });
-        var wi = (allowed.indexOf(winLen) + dir + allowed.length) % allowed.length;
-        winLen = allowed[wi];
+        var allowed = WINS.filter(function (w) { return w <= draftSize; });
+        var wi = (allowed.indexOf(draftWinLen) + dir + allowed.length) % allowed.length;
+        draftWinLen = allowed[wi];
       } else if (menuRow === 2) {
-        var mi = (MODES.indexOf(gameMode) + dir + MODES.length) % MODES.length;
-        gameMode = MODES[mi];
+        var mi = (MODES.indexOf(draftMode) + dir + MODES.length) % MODES.length;
+        draftMode = MODES[mi];
       }
       syncMenuUI();
       playTone(540, 0.04, "sine", 0.04, 620);
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       ensureAudio();
       if (menuRow === 3) {
+        gridSize = draftSize;
+        winLen = draftWinLen;
+        gameMode = draftMode;
         startRound(false);
         playTone(520, 0.12, "triangle", 0.07, 760);
       } else {
@@ -1500,6 +1529,7 @@
       if (board.length > 0 && state === "menu") {
         menuOverlay.className = "overlay hidden";
         state = winner !== 0 || moveCount >= board.length ? "ended" : "playing";
+        cam.targetDist = defaultCamDist(gridSize);
       } else {
         try {
           window.close();
@@ -1515,6 +1545,9 @@
   }
 
   function openMenu() {
+    draftSize = gridSize;
+    draftWinLen = winLen;
+    draftMode = gameMode;
     state = "menu";
     endBanner.className = "banner";
     menuOverlay.className = "overlay";
@@ -1607,6 +1640,14 @@
     } else if (key === "5" || code === 53 || code === 101 || key === "c" || key === "C") {
       e.preventDefault();
       resetCamera();
+    } else if (key === "3" || code === 51 || code === 99 || key === "+" || key === "=" || code === 187 || code === 107 || code === 61 || key === "z" || key === "Z" || code === 417) {
+      e.preventDefault();
+      zoomCamera(-1.2);
+      playTone(620, 0.04, "sine", 0.03, 680);
+    } else if (key === "0" || code === 48 || code === 96 || key === "-" || key === "_" || code === 189 || code === 109 || code === 173 || key === "x" || key === "X" || code === 412) {
+      e.preventDefault();
+      zoomCamera(1.2);
+      playTone(420, 0.04, "sine", 0.03, 380);
     } else if (key === "9" || code === 57 || code === 105 || key === "v" || key === "V") {
       e.preventDefault();
       cycleOpacity();
@@ -1645,7 +1686,7 @@
   canvas.addEventListener("wheel", function (e) {
     if (state === "menu") return;
     e.preventDefault();
-    cam.targetDist = Math.max(4.5, Math.min(20, cam.targetDist + e.deltaY * 0.006));
+    zoomCamera(e.deltaY * 0.006);
   }, { passive: false });
 
   var touchState = { mode: "none", x: 0, y: 0, startX: 0, startY: 0, moved: false, pinchDist: 0 };
@@ -1689,7 +1730,7 @@
       var d = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
       if (touchState.mode === "pinch" && touchState.pinchDist > 0) {
         var delta = touchState.pinchDist - d;
-        cam.targetDist = Math.max(4.5, Math.min(20, cam.targetDist + delta * 0.025));
+        zoomCamera(delta * 0.025);
       }
       touchState.mode = "pinch";
       touchState.moved = true;
@@ -1712,6 +1753,16 @@
     }
   }, { passive: false });
 
+  zoomInBtn.addEventListener("click", function () {
+    ensureAudio();
+    zoomCamera(-1.2);
+    playTone(620, 0.04, "sine", 0.03, 680);
+  });
+  zoomOutBtn.addEventListener("click", function () {
+    ensureAudio();
+    zoomCamera(1.2);
+    playTone(420, 0.04, "sine", 0.03, 380);
+  });
   opacityBtn.addEventListener("click", cycleOpacity);
   resetViewBtn.addEventListener("click", resetCamera);
   menuBtn.addEventListener("click", openMenu);
@@ -1745,7 +1796,7 @@
 
   for (var sb = 0; sb < sizeBtns.length; sb++) {
     sizeBtns[sb].addEventListener("click", function () {
-      gridSize = Number(this.getAttribute("data-size"));
+      draftSize = Number(this.getAttribute("data-size"));
       menuRow = 0;
       syncMenuUI();
     });
@@ -1753,8 +1804,8 @@
   for (var wb = 0; wb < winBtns.length; wb++) {
     winBtns[wb].addEventListener("click", function () {
       var w = Number(this.getAttribute("data-win"));
-      if (w <= gridSize) {
-        winLen = w;
+      if (w <= draftSize) {
+        draftWinLen = w;
         menuRow = 1;
         syncMenuUI();
       }
@@ -1762,13 +1813,16 @@
   }
   for (var mb = 0; mb < modeBtns.length; mb++) {
     modeBtns[mb].addEventListener("click", function () {
-      gameMode = this.getAttribute("data-mode");
+      draftMode = this.getAttribute("data-mode");
       menuRow = 2;
       syncMenuUI();
     });
   }
   startBtn.addEventListener("click", function () {
     ensureAudio();
+    gridSize = draftSize;
+    winLen = draftWinLen;
+    gameMode = draftMode;
     startRound(false);
   });
 
