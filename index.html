@@ -239,12 +239,12 @@
   }
   .install-btn {
     width: 100%;
-    padding: 1.1vh 2vw;
+    padding: clamp(6px, 0.9vh, 12px) 14px;
     border-radius: 12px;
     border: 1px solid rgba(56, 189, 248, 0.45);
     background: rgba(56, 189, 248, 0.16);
     color: #7dd3fc;
-    font-size: clamp(14px, 1.5vw, 20px);
+    font-size: clamp(13px, min(1.25vw, 2.1vh), 22px);
     font-weight: 700;
     cursor: pointer;
   }
@@ -278,25 +278,25 @@
     pointer-events: none;
   }
   .menu-card {
-    width: min(560px, 95vw);
+    width: min(94vw, clamp(540px, 46vw, 900px));
     max-height: 92vh;
     overflow-y: auto;
     scrollbar-width: none;
     background: rgba(15, 23, 42, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 18px;
-    padding: clamp(10px, 1.6vh, 18px) clamp(10px, 2vw, 22px);
+    border-radius: clamp(16px, 1.4vw, 24px);
+    padding: clamp(10px, 1.6vh, 24px) clamp(10px, 2vw, 30px);
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
     display: flex;
     flex-direction: column;
-    gap: clamp(6px, 0.9vh, 10px);
+    gap: clamp(6px, 0.95vh, 14px);
   }
   .menu-card::-webkit-scrollbar {
     display: none;
   }
   .menu-title {
     text-align: center;
-    font-size: clamp(20px, 2.5vw, 32px);
+    font-size: clamp(20px, min(2.4vw, 4.1vh), 44px);
     font-weight: 800;
     color: #38bdf8;
   }
@@ -304,9 +304,9 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: clamp(3px, 0.5vh, 6px);
-    padding: clamp(5px, 0.75vh, 8px) clamp(8px, 1.2vw, 14px);
-    border-radius: 11px;
+    gap: clamp(3px, 0.55vh, 8px);
+    padding: clamp(5px, 0.8vh, 12px) clamp(8px, 1.2vw, 18px);
+    border-radius: clamp(10px, 0.9vw, 14px);
     border: 2px solid transparent;
     background: rgba(255, 255, 255, 0.03);
   }
@@ -346,12 +346,12 @@
   }
   .code-input {
     width: 100%;
-    height: 46px;
+    height: clamp(44px, 6.2vh, 68px);
     border-radius: 10px;
     border: 2px solid rgba(56, 189, 248, 0.45);
     background: rgba(15, 23, 42, 0.9);
     color: #facc15;
-    font-size: 24px;
+    font-size: clamp(22px, min(2.4vw, 4vh), 40px);
     font-weight: 800;
     letter-spacing: 0.38em;
     padding-left: 0.38em;
@@ -402,23 +402,23 @@
     color: #e2e8f0;
   }
   .row-label {
-    font-size: clamp(12px, 1.15vw, 15px);
+    font-size: clamp(12px, min(1.25vw, 2.1vh), 22px);
     font-weight: 700;
     color: #cbd5e1;
   }
   .opt-group {
     display: flex;
-    gap: clamp(5px, 0.8vw, 8px);
+    gap: clamp(5px, 0.8vw, 12px);
     width: 100%;
   }
   .opt-btn {
     flex: 1 1 0;
-    padding: clamp(5px, 0.75vh, 8px) 8px;
-    border-radius: 9px;
+    padding: clamp(5px, 0.85vh, 12px) 8px;
+    border-radius: clamp(8px, 0.8vw, 12px);
     border: 2px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.06);
     color: #cbd5e1;
-    font-size: clamp(13px, 1.25vw, 17px);
+    font-size: clamp(13px, min(1.3vw, 2.3vh), 24px);
     font-weight: 700;
     cursor: pointer;
     text-align: center;
@@ -435,12 +435,12 @@
   }
   .start-btn {
     width: 100%;
-    padding: clamp(8px, 1.1vh, 13px) 16px;
-    border-radius: 12px;
+    padding: clamp(8px, 1.2vh, 17px) 16px;
+    border-radius: clamp(11px, 1vw, 16px);
     border: 2px solid transparent;
     background: #facc15;
     color: #1c1903;
-    font-size: clamp(15px, 1.5vw, 21px);
+    font-size: clamp(15px, min(1.55vw, 2.7vh), 28px);
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 10px 26px rgba(250, 204, 21, 0.3);
