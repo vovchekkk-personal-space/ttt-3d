@@ -80,6 +80,35 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     color: #cbd5e1;
   }
+  .peer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-size: clamp(11px, 1.15vw, 16px);
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+  .peer-pill[hidden] {
+    display: none;
+  }
+  .peer-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .peer-online {
+    background: rgba(52, 211, 153, 0.16);
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #34d399;
+  }
+  .peer-offline {
+    background: rgba(251, 113, 133, 0.16);
+    border-color: rgba(251, 113, 133, 0.45);
+    color: #fb7185;
+  }
   .stats {
     display: flex;
     align-items: center;
@@ -534,6 +563,7 @@
     <div class="brand">
       <div class="title">3D КРЕСТИКИ-НОЛИКИ</div>
       <div class="cfg-pill" id="cfgPill">3×3×3 · 3 в ряд · Против ИИ</div>
+      <div class="peer-pill peer-online" id="peerPill" hidden><span class="peer-dot"></span><span id="peerText">В игре</span></div>
     </div>
     <div class="stats">
       <div class="turn-pill turn-x" id="turnPill">Ход: X</div>
@@ -667,6 +697,8 @@
   var canvas = document.getElementById("glCanvas");
   var gl = canvas.getContext("webgl", { antialias: true, alpha: false }) || canvas.getContext("experimental-webgl", { antialias: true, alpha: false });
   var cfgPill = document.getElementById("cfgPill");
+  var peerPill = document.getElementById("peerPill");
+  var peerText = document.getElementById("peerText");
   var turnPill = document.getElementById("turnPill");
   var scoreXEl = document.getElementById("scoreXEl");
   var scoreOEl = document.getElementById("scoreOEl");
@@ -768,7 +800,10 @@
     oppCursor: null,
     lastHoverKey: "",
     lastHoverSent: 0,
-    hoverTimer: null
+    hoverTimer: null,
+    peerStatus: "online",
+    peerLastSeen: 0,
+    hbTimer: null
   };
 
   var coinAnim = {
@@ -1443,6 +1478,17 @@
     }
   }
 
+  function updatePeerPill() {
+    if (!online.active || gameNet !== "online" || state === "menu") {
+      peerPill.hidden = true;
+      return;
+    }
+    peerPill.hidden = false;
+    var isOnline = online.peerStatus === "online";
+    peerPill.className = "peer-pill " + (isOnline ? "peer-online" : "peer-offline");
+    peerText.textContent = isOnline ? "В игре" : "Не в игре";
+  }
+
   function updateGameHud() {
     var modeTxt = "2 Игрока";
     if (gameMode === "ai") {
@@ -1451,6 +1497,7 @@
       modeTxt = "Онлайн #" + online.code + (state === "coin" ? " · Монетка" : (" · Вы: " + (online.mySide === 1 ? "X" : "O")));
     }
     cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + modeTxt;
+    updatePeerPill();
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
     updateCoordLabel();
@@ -2314,9 +2361,10 @@
       }, 4500);
 
       ws.onopen = function () {
-        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 30]);
+        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 6, 0, 10]);
         var cid = mqttStrBytes(myClientId + "-" + Math.floor(Math.random() * 1000));
-        ws.send(mqttPacket(0x10, [vh, cid]));
+        var willMsg = mqttStrBytes(JSON.stringify({ from: myClientId, type: "lwt" }));
+        ws.send(mqttPacket(0x10, [vh, cid, mqttStrBytes(topic), willMsg]));
       };
 
       ws.onmessage = function (ev) {
@@ -2351,7 +2399,7 @@
               if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
               pingTimer = setInterval(function () {
                 if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0x00]));
-              }, 18000);
+              }, 5000);
               onReady();
             }
           } else if (ptype === 0x30) {
@@ -2443,6 +2491,7 @@
     if (online.timeoutTimer) { clearTimeout(online.timeoutTimer); online.timeoutTimer = null; }
     if (online.retryTimer) { clearInterval(online.retryTimer); online.retryTimer = null; }
     if (online.hoverTimer) { clearTimeout(online.hoverTimer); online.hoverTimer = null; }
+    if (online.hbTimer) { clearInterval(online.hbTimer); online.hbTimer = null; }
     if (notifyPeer && online.mqtt && online.matchId) {
       sendOnlineMsg({ type: "leave", matchId: online.matchId });
     }
@@ -2456,10 +2505,37 @@
     online.matchId = "";
     online.oppCursor = null;
     online.lastHoverKey = "";
+    online.peerStatus = "online";
     online.rematchLocal = false;
     online.rematchPeer = false;
+    updatePeerPill();
     lobbyBox.hidden = true;
     menuForm.hidden = false;
+  }
+
+  function getLocalPresenceState() {
+    if (document.visibilityState === "hidden" || !document.hasFocus()) return "away";
+    return "online";
+  }
+
+  function sendOnlinePresence(st) {
+    if (!online.active || !online.matchId) return;
+    sendOnlineMsg({ type: "presence", matchId: online.matchId, state: st });
+  }
+
+  function startOnlinePresenceHeartbeat() {
+    if (online.hbTimer) clearInterval(online.hbTimer);
+    online.peerStatus = "online";
+    online.peerLastSeen = Date.now();
+    sendOnlinePresence(getLocalPresenceState());
+    online.hbTimer = setInterval(function () {
+      if (!online.active) return;
+      sendOnlinePresence(getLocalPresenceState());
+      if (online.peerStatus !== "menu" && online.peerStatus !== "closed" && Date.now() - online.peerLastSeen > 12000) {
+        online.peerStatus = "stale";
+        updatePeerPill();
+      }
+    }, 3500);
   }
 
   function notifyOnlineHover(forceImmediate) {
@@ -2513,6 +2589,7 @@
       });
       lobbyBox.hidden = true;
       menuForm.hidden = false;
+      startOnlinePresenceHeartbeat();
       startRound(false, { hostSide: hostSide, useCoin: useCoin, coinSeed: coinSeed });
       return;
     }
@@ -2531,11 +2608,35 @@
       lobbyBox.hidden = true;
       menuForm.hidden = false;
       sendOnlineMsg({ type: "ack", matchId: online.matchId });
+      startOnlinePresenceHeartbeat();
       startRound(false, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
       return;
     }
 
+    if (online.active && msg.from === online.peerId && msg.type === "lwt") {
+      online.peerStatus = "closed";
+      online.oppCursor = null;
+      updatePeerPill();
+      updateCoordLabel();
+      return;
+    }
+
     if (!online.active || msg.matchId !== online.matchId || msg.from !== online.peerId) return;
+
+    online.peerLastSeen = Date.now();
+    if (msg.type === "presence") {
+      online.peerStatus = msg.state === "closed" ? "closed" : (msg.state === "away" ? "away" : "online");
+      if (online.peerStatus === "closed") {
+        online.oppCursor = null;
+        updateCoordLabel();
+      }
+      updatePeerPill();
+      return;
+    }
+    if (online.peerStatus === "stale") {
+      online.peerStatus = "online";
+      updatePeerPill();
+    }
 
     if (msg.type === "move") {
       sendOnlineMsg({ type: "move_ack", matchId: online.matchId, moveNo: msg.moveNo });
@@ -2579,6 +2680,10 @@
       online.rematchPeer = false;
       startRound(true, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
     } else if (msg.type === "leave") {
+      online.peerStatus = "menu";
+      online.oppCursor = null;
+      updatePeerPill();
+      updateCoordLabel();
       if (state === "playing" || state === "ended" || state === "coin") {
         coinAnim.active = false;
         coinBanner.className = "coin-banner";
@@ -3139,6 +3244,22 @@
   });
 
   window.addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", function () {
+    sendOnlinePresence(getLocalPresenceState());
+  });
+  window.addEventListener("blur", function () {
+    sendOnlinePresence("away");
+  });
+  window.addEventListener("focus", function () {
+    sendOnlinePresence(getLocalPresenceState());
+  });
+  function notifyClosedBeforeExit() {
+    if (online.active && online.matchId) {
+      sendOnlineMsg({ type: "presence", matchId: online.matchId, state: "closed" });
+    }
+  }
+  window.addEventListener("pagehide", notifyClosedBeforeExit);
+  window.addEventListener("beforeunload", notifyClosedBeforeExit);
 
   initGL();
   board = new Array(gridSize * gridSize * gridSize);
