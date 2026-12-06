@@ -278,40 +278,35 @@
     pointer-events: none;
   }
   .menu-card {
-    width: min(760px, 92vw);
-    max-height: 90vh;
+    width: min(560px, 95vw);
+    max-height: 92vh;
     overflow-y: auto;
     scrollbar-width: none;
     background: rgba(15, 23, 42, 0.96);
     border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 22px;
-    padding: 2vh 2.8vw;
+    border-radius: 18px;
+    padding: clamp(10px, 1.6vh, 18px) clamp(10px, 2vw, 22px);
     box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75);
     display: flex;
     flex-direction: column;
-    gap: 1.4vh;
+    gap: clamp(6px, 0.9vh, 10px);
   }
   .menu-card::-webkit-scrollbar {
     display: none;
   }
   .menu-title {
     text-align: center;
-    font-size: clamp(26px, 3.3vw, 44px);
+    font-size: clamp(20px, 2.5vw, 32px);
     font-weight: 800;
     color: #38bdf8;
   }
-  .menu-sub {
-    text-align: center;
-    font-size: clamp(13px, 1.45vw, 19px);
-    color: #94a3b8;
-  }
   .menu-row {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5vw;
-    padding: 0.9vh 1.3vw;
-    border-radius: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(3px, 0.5vh, 6px);
+    padding: clamp(5px, 0.75vh, 8px) clamp(8px, 1.2vw, 14px);
+    border-radius: 11px;
     border: 2px solid transparent;
     background: rgba(255, 255, 255, 0.03);
   }
@@ -325,7 +320,7 @@
   .menu-form, .lobby-box {
     display: flex;
     flex-direction: column;
-    gap: 1.2vh;
+    gap: clamp(5px, 0.75vh, 8px);
   }
   .lobby-box {
     align-items: center;
@@ -352,7 +347,8 @@
   .code-wrap {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
+    width: 100%;
     gap: 8px;
   }
   .code-slots {
@@ -427,24 +423,27 @@
     color: #e2e8f0;
   }
   .row-label {
-    font-size: clamp(16px, 1.7vw, 23px);
+    font-size: clamp(12px, 1.15vw, 15px);
     font-weight: 700;
-    color: #e2e8f0;
+    color: #cbd5e1;
   }
   .opt-group {
     display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: clamp(5px, 0.8vw, 8px);
+    width: 100%;
   }
   .opt-btn {
-    padding: 8px 18px;
-    border-radius: 11px;
+    flex: 1 1 0;
+    padding: clamp(5px, 0.75vh, 8px) 8px;
+    border-radius: 9px;
     border: 2px solid rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.06);
     color: #cbd5e1;
-    font-size: clamp(15px, 1.6vw, 22px);
+    font-size: clamp(13px, 1.25vw, 17px);
     font-weight: 700;
     cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
   }
   .opt-btn.selected {
     background: #38bdf8;
@@ -457,12 +456,12 @@
   }
   .start-btn {
     width: 100%;
-    padding: 1.5vh 2vw;
-    border-radius: 14px;
+    padding: clamp(8px, 1.1vh, 13px) 16px;
+    border-radius: 12px;
     border: 2px solid transparent;
     background: #facc15;
     color: #1c1903;
-    font-size: clamp(18px, 2vw, 28px);
+    font-size: clamp(15px, 1.5vw, 21px);
     font-weight: 800;
     cursor: pointer;
     box-shadow: 0 10px 26px rgba(250, 204, 21, 0.3);
@@ -540,53 +539,6 @@
     }
     .overlay {
       padding: 8px 10px;
-    }
-    .menu-card {
-      width: 95vw;
-      max-height: 94vh;
-      padding: 10px 10px;
-      gap: 6px;
-      border-radius: 16px;
-    }
-    .menu-title {
-      font-size: 20px;
-    }
-    .menu-form {
-      gap: 5px;
-    }
-    .menu-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 3px;
-      padding: 5px 8px;
-      border-radius: 10px;
-    }
-    .row-label {
-      font-size: 12px;
-    }
-    .opt-group {
-      gap: 5px;
-      width: 100%;
-    }
-    .opt-btn {
-      padding: 4px 8px;
-      font-size: 13px;
-      border-radius: 8px;
-      flex: 1 1 auto;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .start-btn {
-      padding: 8px 12px;
-      font-size: 15px;
-      border-radius: 11px;
-    }
-    .install-btn {
-      padding: 6px 10px;
-      font-size: 13px;
-    }
-    .code-wrap {
-      align-items: flex-start;
     }
     .keypad {
       grid-template-columns: repeat(6, 40px);
