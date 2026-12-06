@@ -299,6 +299,16 @@
     .opt-btn {
       padding: 8px 14px;
     }
+    .code-wrap {
+      align-items: flex-start;
+    }
+    .keypad {
+      grid-template-columns: repeat(6, 42px);
+    }
+    .coin-banner {
+      bottom: 10vh;
+      padding: 12px 18px;
+    }
   }
   .hint {
     position: absolute;
@@ -364,8 +374,112 @@
     border-color: rgba(250, 204, 21, 0.7);
     background: rgba(250, 204, 21, 0.07);
   }
-  .menu-row[hidden] {
+  .menu-row[hidden], .lobby-box[hidden], .menu-form[hidden], .menu-error[hidden] {
     display: none;
+  }
+  .menu-form, .lobby-box {
+    display: flex;
+    flex-direction: column;
+    gap: 1.8vh;
+  }
+  .lobby-box {
+    align-items: center;
+    text-align: center;
+    padding: 1vh 0;
+  }
+  .code-big {
+    font-size: clamp(46px, 7vw, 76px);
+    font-weight: 900;
+    letter-spacing: 0.24em;
+    padding: 12px 26px 12px 34px;
+    border-radius: 18px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 2px solid rgba(56, 189, 248, 0.55);
+    color: #facc15;
+    text-shadow: 0 0 24px rgba(250, 204, 21, 0.4);
+    font-variant-numeric: tabular-nums;
+  }
+  .lobby-status {
+    font-size: clamp(15px, 1.7vw, 22px);
+    font-weight: 700;
+    color: #cbd5e1;
+  }
+  .code-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .code-slots {
+    display: flex;
+    gap: 8px;
+  }
+  .code-slot {
+    width: 44px;
+    height: 48px;
+    border-radius: 10px;
+    border: 2px solid rgba(56, 189, 248, 0.4);
+    background: rgba(15, 23, 42, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: #facc15;
+  }
+  .code-slot.filled {
+    border-color: #facc15;
+  }
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(6, 38px);
+    gap: 5px;
+  }
+  .key-btn {
+    height: 36px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .key-btn:active {
+    background: rgba(56, 189, 248, 0.35);
+  }
+  .menu-error {
+    text-align: center;
+    font-size: clamp(13px, 1.4vw, 18px);
+    font-weight: 700;
+    color: #fb7185;
+  }
+  .coin-banner {
+    position: absolute;
+    bottom: 12vh;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 14px 28px;
+    border-radius: 18px;
+    background: rgba(9, 14, 28, 0.9);
+    border: 2px solid rgba(250, 204, 21, 0.72);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+    text-align: center;
+    display: none;
+    pointer-events: none;
+    max-width: 90vw;
+  }
+  .coin-banner.visible {
+    display: block;
+  }
+  .coin-banner h2 {
+    font-size: clamp(20px, 2.5vw, 34px);
+    color: #facc15;
+    margin-bottom: 4px;
+  }
+  .coin-banner p {
+    font-size: clamp(14px, 1.45vw, 19px);
+    color: #e2e8f0;
   }
   .row-label {
     font-size: clamp(16px, 1.7vw, 23px);
@@ -482,48 +596,114 @@
     </div>
   </div>
 
+  <div class="coin-banner" id="coinBanner">
+    <h2 id="coinTitle">Подбрасываем монетку...</h2>
+    <p id="coinSub">Определяем, кто играет за X и ходит первым</p>
+  </div>
+
   <div class="overlay" id="menuOverlay">
     <div class="menu-card">
       <div class="menu-title">3D Крестики-Нолики</div>
-      <div class="menu-sub">Выберите размер 3D-куба, длину линии для победы и режим игры</div>
+      <div class="menu-sub">Выберите параметры поля, режим и сторону перед началом</div>
 
-      <div class="menu-row focused" data-row="0">
-        <div class="row-label">Размер поля</div>
-        <div class="opt-group" id="sizeGroup">
-          <button class="opt-btn selected" type="button" data-size="3">3×3×3</button>
-          <button class="opt-btn" type="button" data-size="5">5×5×5</button>
-          <button class="opt-btn" type="button" data-size="7">7×7×7</button>
+      <div class="menu-form" id="menuForm">
+        <div class="menu-row focused" data-key="size" id="sizeRow">
+          <div class="row-label">Размер поля</div>
+          <div class="opt-group" id="sizeGroup">
+            <button class="opt-btn selected" type="button" data-size="3">3×3×3</button>
+            <button class="opt-btn" type="button" data-size="5">5×5×5</button>
+            <button class="opt-btn" type="button" data-size="7">7×7×7</button>
+          </div>
         </div>
+
+        <div class="menu-row" data-key="win" id="winRow">
+          <div class="row-label">Собрать в ряд</div>
+          <div class="opt-group" id="winGroup">
+            <button class="opt-btn selected" type="button" data-win="3">3 в ряд</button>
+            <button class="opt-btn disabled" type="button" data-win="4">4 в ряд</button>
+            <button class="opt-btn disabled" type="button" data-win="5">5 в ряд</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="mode" id="modeRow">
+          <div class="row-label">Режим игры</div>
+          <div class="opt-group" id="modeGroup">
+            <button class="opt-btn selected" type="button" data-mode="ai">Против ИИ</button>
+            <button class="opt-btn" type="button" data-mode="pvp">2 Игрока</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="diff" id="diffRow">
+          <div class="row-label">Сложность ИИ</div>
+          <div class="opt-group" id="diffGroup">
+            <button class="opt-btn" type="button" data-diff="easy">Простой</button>
+            <button class="opt-btn selected" type="button" data-diff="normal">Нормальный</button>
+            <button class="opt-btn" type="button" data-diff="hard">Сложный</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="net" id="netRow" hidden>
+          <div class="row-label">Формат игры</div>
+          <div class="opt-group" id="netGroup">
+            <button class="opt-btn selected" type="button" data-net="local">Локально</button>
+            <button class="opt-btn" type="button" data-net="online">Онлайн</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="action" id="actionRow" hidden>
+          <div class="row-label">Комната</div>
+          <div class="opt-group" id="actionGroup">
+            <button class="opt-btn selected" type="button" data-action="create">Создать</button>
+            <button class="opt-btn" type="button" data-action="join">Войти по коду</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="side" id="sideRow">
+          <div class="row-label" id="sideLabel">Ваша сторона</div>
+          <div class="opt-group" id="sideGroup">
+            <button class="opt-btn selected" type="button" data-side="x">За X</button>
+            <button class="opt-btn" type="button" data-side="o">За O</button>
+            <button class="opt-btn" type="button" data-side="coin">Монетка</button>
+          </div>
+        </div>
+
+        <div class="menu-row" data-key="code" id="codeRow" hidden>
+          <div class="row-label">Код комнаты</div>
+          <div class="code-wrap">
+            <div class="code-slots" id="codeSlots">
+              <div class="code-slot"></div>
+              <div class="code-slot"></div>
+              <div class="code-slot"></div>
+              <div class="code-slot"></div>
+            </div>
+            <div class="keypad" id="codeKeypad">
+              <button class="key-btn" type="button" data-keydigit="1">1</button>
+              <button class="key-btn" type="button" data-keydigit="2">2</button>
+              <button class="key-btn" type="button" data-keydigit="3">3</button>
+              <button class="key-btn" type="button" data-keydigit="4">4</button>
+              <button class="key-btn" type="button" data-keydigit="5">5</button>
+              <button class="key-btn" type="button" data-keydigit="6">6</button>
+              <button class="key-btn" type="button" data-keydigit="7">7</button>
+              <button class="key-btn" type="button" data-keydigit="8">8</button>
+              <button class="key-btn" type="button" data-keydigit="9">9</button>
+              <button class="key-btn" type="button" data-keydigit="0">0</button>
+              <button class="key-btn" type="button" data-keydigit="bk">⌫</button>
+              <button class="key-btn" type="button" data-keydigit="clr">C</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-error" id="menuError" hidden></div>
+        <button class="start-btn" id="startBtn" type="button">Начать игру (OK)</button>
+        <button class="install-btn" id="installAppBtn" type="button" hidden>Установить приложение</button>
       </div>
 
-      <div class="menu-row" data-row="1">
-        <div class="row-label">Собрать в ряд</div>
-        <div class="opt-group" id="winGroup">
-          <button class="opt-btn selected" type="button" data-win="3">3 в ряд</button>
-          <button class="opt-btn disabled" type="button" data-win="4">4 в ряд</button>
-          <button class="opt-btn disabled" type="button" data-win="5">5 в ряд</button>
-        </div>
+      <div class="lobby-box" id="lobbyBox" hidden>
+        <div class="lobby-status" id="lobbyMeta">3×3×3 · 3 в ряд</div>
+        <div class="code-big" id="lobbyCode">----</div>
+        <div class="lobby-status" id="lobbyStatus">Подключение к серверу...</div>
+        <button class="banner-btn secondary" id="lobbyCancelBtn" type="button">Отмена (Назад)</button>
       </div>
-
-      <div class="menu-row" data-row="2">
-        <div class="row-label">Режим игры</div>
-        <div class="opt-group" id="modeGroup">
-          <button class="opt-btn selected" type="button" data-mode="ai">Против ИИ</button>
-          <button class="opt-btn" type="button" data-mode="pvp">2 Игрока</button>
-        </div>
-      </div>
-
-      <div class="menu-row" data-row="3" id="diffRow">
-        <div class="row-label">Сложность ИИ</div>
-        <div class="opt-group" id="diffGroup">
-          <button class="opt-btn" type="button" data-diff="easy">Простой</button>
-          <button class="opt-btn selected" type="button" data-diff="normal">Нормальный</button>
-          <button class="opt-btn" type="button" data-diff="hard">Сложный</button>
-        </div>
-      </div>
-
-      <button class="start-btn" id="startBtn" type="button">Начать игру (OK)</button>
-      <button class="install-btn" id="installAppBtn" type="button" hidden>Установить приложение</button>
     </div>
   </div>
 
@@ -555,30 +735,100 @@
   var endBanner = document.getElementById("endBanner");
   var endTitle = document.getElementById("endTitle");
   var endSub = document.getElementById("endSub");
+  var coinBanner = document.getElementById("coinBanner");
+  var coinTitle = document.getElementById("coinTitle");
+  var coinSub = document.getElementById("coinSub");
   var menuOverlay = document.getElementById("menuOverlay");
+  var menuForm = document.getElementById("menuForm");
   var startBtn = document.getElementById("startBtn");
-  var menuRows = Array.prototype.slice.call(document.querySelectorAll(".menu-row"));
+  var menuError = document.getElementById("menuError");
+  var sizeRow = document.getElementById("sizeRow");
+  var winRow = document.getElementById("winRow");
+  var modeRow = document.getElementById("modeRow");
+  var diffRow = document.getElementById("diffRow");
+  var netRow = document.getElementById("netRow");
+  var actionRow = document.getElementById("actionRow");
+  var sideRow = document.getElementById("sideRow");
+  var sideLabel = document.getElementById("sideLabel");
+  var codeRow = document.getElementById("codeRow");
+  var codeSlotEls = Array.prototype.slice.call(document.querySelectorAll("#codeSlots .code-slot"));
+  var keypadBtns = Array.prototype.slice.call(document.querySelectorAll("[data-keydigit]"));
   var sizeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-size]"));
   var winBtns = Array.prototype.slice.call(document.querySelectorAll("[data-win]"));
   var modeBtns = Array.prototype.slice.call(document.querySelectorAll("[data-mode]"));
-  var diffRow = document.getElementById("diffRow");
   var diffBtns = Array.prototype.slice.call(document.querySelectorAll("[data-diff]"));
+  var netBtns = Array.prototype.slice.call(document.querySelectorAll("[data-net]"));
+  var actionBtns = Array.prototype.slice.call(document.querySelectorAll("[data-action]"));
+  var sideBtns = Array.prototype.slice.call(document.querySelectorAll("[data-side]"));
+  var lobbyBox = document.getElementById("lobbyBox");
+  var lobbyMeta = document.getElementById("lobbyMeta");
+  var lobbyCodeEl = document.getElementById("lobbyCode");
+  var lobbyStatusEl = document.getElementById("lobbyStatus");
+  var lobbyCancelBtn = document.getElementById("lobbyCancelBtn");
 
   var SIZES = [3, 5, 7];
   var WINS = [3, 4, 5];
   var MODES = ["ai", "pvp"];
   var DIFFS = ["easy", "normal", "hard"];
+  var NETS = ["local", "online"];
+  var ACTIONS = ["create", "join"];
+  var SIDES = ["x", "o", "coin"];
   var DIFF_LABELS = { easy: "Простой", normal: "Нормальный", hard: "Сложный" };
+  var BROKERS = [
+    "wss://broker.hivemq.com:8884/mqtt",
+    "wss://broker.emqx.io:8084/mqtt",
+    "wss://test.mosquitto.org:8081/mqtt"
+  ];
+  var TOPIC_PREFIX = "somno-ttt3d-v1/room/";
 
   var gridSize = 3;
   var winLen = 3;
   var gameMode = "ai";
   var aiDiff = "normal";
+  var gameNet = "local";
+  var sideMode = "x";
+  var humanSide = 1;
+  var aiSide = 2;
+
   var draftSize = 3;
   var draftWinLen = 3;
   var draftMode = "ai";
   var draftDiff = "normal";
+  var draftNet = "local";
+  var draftAction = "create";
+  var draftSide = "x";
+  var joinCode = "";
+  var visibleMenuRows = [];
   var menuRow = 0;
+
+  var myClientId = "ttt3d-" + Math.random().toString(36).slice(2, 10);
+  var online = {
+    active: false,
+    role: "",
+    code: "",
+    matchId: "",
+    peerId: "",
+    mySide: 1,
+    sideMode: "coin",
+    mqtt: null,
+    joinTimer: null,
+    timeoutTimer: null,
+    retryTimer: null,
+    rematchLocal: false,
+    rematchPeer: false,
+    lastMoveSeq: 0
+  };
+
+  var coinAnim = {
+    active: false,
+    elapsed: 0,
+    duration: 2.8,
+    resultSide: 1,
+    lockedSound: false,
+    seed: 1,
+    sparks: [],
+    onDone: null
+  };
 
   var state = "menu";
   var board = [];
@@ -647,7 +897,10 @@
     "uniform mat4 uMvp;" +
     "uniform mat4 uModel;" +
     "varying vec3 vNorm;" +
+    "varying vec3 vWorldPos;" +
     "void main(){" +
+    "  vec4 wp = uModel * vec4(aPos, 1.0);" +
+    "  vWorldPos = wp.xyz;" +
     "  vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);" +
     "  gl_Position = uMvp * vec4(aPos, 1.0);" +
     "}";
@@ -657,14 +910,22 @@
     "uniform vec3 uColor;" +
     "uniform vec3 uEmissive;" +
     "uniform float uAlpha;" +
+    "uniform vec3 uCamPos;" +
+    "uniform float uSpec;" +
     "varying vec3 vNorm;" +
+    "varying vec3 vWorldPos;" +
     "void main(){" +
+    "  vec3 N = normalize(vNorm);" +
     "  vec3 l1 = normalize(vec3(0.5, 0.9, 0.6));" +
     "  vec3 l2 = normalize(vec3(-0.6, 0.4, -0.5));" +
-    "  float d1 = max(dot(normalize(vNorm), l1), 0.0);" +
-    "  float d2 = max(dot(normalize(vNorm), l2), 0.0) * 0.38;" +
+    "  float d1 = max(dot(N, l1), 0.0);" +
+    "  float d2 = max(dot(N, l2), 0.0) * 0.38;" +
     "  float lit = 0.36 + d1 * 0.66 + d2;" +
-    "  gl_FragColor = vec4(uColor * lit + uEmissive, uAlpha);" +
+    "  vec3 V = normalize(uCamPos - vWorldPos);" +
+    "  vec3 H1 = normalize(l1 + V);" +
+    "  vec3 H2 = normalize(normalize(vec3(-0.35, 0.25, 0.9)) + V);" +
+    "  float sp = (pow(max(dot(N, H1), 0.0), 24.0) + pow(max(dot(N, H2), 0.0), 34.0) * 0.85) * uSpec;" +
+    "  gl_FragColor = vec4(uColor * lit + uEmissive + vec3(1.0, 0.95, 0.72) * sp, uAlpha);" +
     "}";
 
   var prog = null;
@@ -675,10 +936,17 @@
   var uColorLoc = null;
   var uEmissiveLoc = null;
   var uAlphaLoc = null;
+  var uCamPosLoc = null;
+  var uSpecLoc = null;
+  var activeCamPos = [0, 0, 7];
   var cubeMesh = null;
   var sphereMesh = null;
   var cross3dMesh = null;
   var octMesh = null;
+  var coinRimMesh = null;
+  var coinDiscMesh = null;
+  var coinXMesh = null;
+  var coinOMesh = null;
 
   function compileShader(type, src) {
     var sh = gl.createShader(type);
@@ -829,6 +1097,60 @@
     return createMesh(v, n);
   }
 
+  function buildRingMesh(rIn, rOut, halfThick, segs, zCenter) {
+    var v = [];
+    var n = [];
+    var zf = (zCenter || 0) + halfThick;
+    var zb = (zCenter || 0) - halfThick;
+    for (var i = 0; i < segs; i++) {
+      var t0 = (i / segs) * Math.PI * 2;
+      var t1 = ((i + 1) / segs) * Math.PI * 2;
+      var c0 = Math.cos(t0), s0 = Math.sin(t0);
+      var c1 = Math.cos(t1), s1 = Math.sin(t1);
+      var oi0f = [rOut * c0, rOut * s0, zf];
+      var oi0b = [rOut * c0, rOut * s0, zb];
+      var oi1b = [rOut * c1, rOut * s1, zb];
+      var oi1f = [rOut * c1, rOut * s1, zf];
+      var ii0f = [rIn * c0, rIn * s0, zf];
+      var ii0b = [rIn * c0, rIn * s0, zb];
+      var ii1b = [rIn * c1, rIn * s1, zb];
+      var ii1f = [rIn * c1, rIn * s1, zf];
+      pushQuad(v, n, oi0f, oi0b, oi1b, oi1f);
+      pushQuad(v, n, ii0b, ii0f, ii1f, ii1b);
+      pushQuad(v, n, ii0f, oi0f, oi1f, ii1f);
+      pushQuad(v, n, oi0b, ii0b, ii1b, oi1b);
+    }
+    return createMesh(v, n);
+  }
+
+  function buildCoinDiscMesh(rad, halfThick, segs) {
+    var v = [];
+    var n = [];
+    var cf = [0, 0, halfThick];
+    var cb = [0, 0, -halfThick];
+    for (var i = 0; i < segs; i++) {
+      var t0 = (i / segs) * Math.PI * 2;
+      var t1 = ((i + 1) / segs) * Math.PI * 2;
+      var p0f = [rad * Math.cos(t0), rad * Math.sin(t0), halfThick];
+      var p1f = [rad * Math.cos(t1), rad * Math.sin(t1), halfThick];
+      var p0b = [rad * Math.cos(t0), rad * Math.sin(t0), -halfThick];
+      var p1b = [rad * Math.cos(t1), rad * Math.sin(t1), -halfThick];
+      pushTri(v, n, cf, p0f, p1f);
+      pushTri(v, n, cb, p1b, p0b);
+    }
+    return createMesh(v, n);
+  }
+
+  function buildCoinXMesh() {
+    var v = [];
+    var n = [];
+    var z = 0.115;
+    var r = 0.54;
+    addBeamToArrays(v, n, -r, -r, z, r, r, z, 0.19);
+    addBeamToArrays(v, n, -r, r, z, r, -r, z, 0.19);
+    return createMesh(v, n);
+  }
+
   function initGL() {
     if (!gl) return;
     var vs = compileShader(gl.VERTEX_SHADER, VS_SRC);
@@ -846,6 +1168,8 @@
     uColorLoc = gl.getUniformLocation(prog, "uColor");
     uEmissiveLoc = gl.getUniformLocation(prog, "uEmissive");
     uAlphaLoc = gl.getUniformLocation(prog, "uAlpha");
+    uCamPosLoc = gl.getUniformLocation(prog, "uCamPos");
+    uSpecLoc = gl.getUniformLocation(prog, "uSpec");
 
     gl.enableVertexAttribArray(aPosLoc);
     gl.enableVertexAttribArray(aNormLoc);
@@ -857,6 +1181,10 @@
     sphereMesh = buildSphereMesh(14, 20, 0.31);
     cross3dMesh = buildCross3DMesh(0.32, 0.13);
     octMesh = buildOctMesh();
+    coinRimMesh = buildRingMesh(1.04, 1.26, 0.15, 48, 0);
+    coinDiscMesh = buildCoinDiscMesh(1.06, 0.085, 48);
+    coinXMesh = buildCoinXMesh();
+    coinOMesh = buildRingMesh(0.34, 0.58, 0.065, 32, -0.105);
   }
 
   function mat4Multiply(a, b) {
@@ -939,7 +1267,7 @@
     ]);
   }
 
-  function drawMesh(mesh, vp, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, emissive, alpha) {
+  function drawMesh(mesh, vp, tx, ty, tz, rx, ry, rz, sx, sy, sz, color, emissive, alpha, spec) {
     var model = mat4Euler(tx, ty, tz, rx, ry, rz, sx, sy, sz);
     var mvp = mat4Multiply(vp, model);
     gl.uniformMatrix4fv(uModelLoc, false, model);
@@ -947,6 +1275,8 @@
     gl.uniform3fv(uColorLoc, color);
     gl.uniform3fv(uEmissiveLoc, emissive || [0, 0, 0]);
     gl.uniform1f(uAlphaLoc, alpha === undefined ? 1.0 : alpha);
+    gl.uniform3fv(uCamPosLoc, activeCamPos);
+    gl.uniform1f(uSpecLoc, spec || 0.0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     gl.vertexAttribPointer(aPosLoc, 3, gl.FLOAT, false, 0, 0);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nbo);
@@ -975,8 +1305,54 @@
     drawMesh(cubeMesh, vp, mx, my, mz, rx, ry, rz, thickness, thickness, len, color, emissive, alpha);
   }
 
+  function setMenuError(msg) {
+    if (!msg) {
+      menuError.hidden = true;
+      menuError.textContent = "";
+    } else {
+      menuError.hidden = false;
+      menuError.textContent = msg;
+    }
+  }
+
+  function renderCodeSlots() {
+    for (var i = 0; i < 4; i++) {
+      var ch = joinCode[i] || "";
+      codeSlotEls[i].textContent = ch;
+      codeSlotEls[i].classList.toggle("filled", !!ch);
+    }
+  }
+
+  function handleCodeDigit(val) {
+    if (val === "clr") {
+      joinCode = "";
+    } else if (val === "bk") {
+      joinCode = joinCode.slice(0, -1);
+    } else if (joinCode.length < 4 && /^[0-9]$/.test(val)) {
+      joinCode += val;
+    }
+    setMenuError("");
+    renderCodeSlots();
+  }
+
   function syncMenuUI() {
     if (draftWinLen > draftSize) draftWinLen = draftSize;
+    var isAi = draftMode === "ai";
+    var isOnline = !isAi && draftNet === "online";
+    var isJoin = isOnline && draftAction === "join";
+    var isLocalPvp = !isAi && draftNet === "local";
+
+    sizeRow.hidden = isJoin;
+    winRow.hidden = isJoin;
+    diffRow.hidden = !isAi;
+    netRow.hidden = isAi;
+    actionRow.hidden = !isOnline;
+    sideRow.hidden = isJoin;
+    codeRow.hidden = !isJoin;
+
+    if (isLocalPvp && draftSide === "o") draftSide = "x";
+    sideLabel.textContent = isLocalPvp ? "Первый ход" : "Ваша сторона";
+
     for (var i = 0; i < sizeBtns.length; i++) {
       var s = Number(sizeBtns[i].getAttribute("data-size"));
       sizeBtns[i].classList.toggle("selected", s === draftSize);
@@ -987,21 +1363,43 @@
       winBtns[j].classList.toggle("selected", w === draftWinLen);
     }
     for (var k = 0; k < modeBtns.length; k++) {
-      var m = modeBtns[k].getAttribute("data-mode");
-      modeBtns[k].classList.toggle("selected", m === draftMode);
+      modeBtns[k].classList.toggle("selected", modeBtns[k].getAttribute("data-mode") === draftMode);
     }
-    var showDiff = draftMode === "ai";
-    diffRow.hidden = !showDiff;
-    var startRowIdx = showDiff ? 4 : 3;
-    if (!showDiff && menuRow === 3) menuRow = 2;
     for (var d = 0; d < diffBtns.length; d++) {
-      var dv = diffBtns[d].getAttribute("data-diff");
-      diffBtns[d].classList.toggle("selected", dv === draftDiff);
+      diffBtns[d].classList.toggle("selected", diffBtns[d].getAttribute("data-diff") === draftDiff);
     }
-    for (var r = 0; r < menuRows.length; r++) {
-      menuRows[r].classList.toggle("focused", r === menuRow);
+    for (var n = 0; n < netBtns.length; n++) {
+      netBtns[n].classList.toggle("selected", netBtns[n].getAttribute("data-net") === draftNet);
     }
-    startBtn.classList.toggle("focused", menuRow === startRowIdx);
+    for (var a = 0; a < actionBtns.length; a++) {
+      actionBtns[a].classList.toggle("selected", actionBtns[a].getAttribute("data-action") === draftAction);
+    }
+    for (var sb = 0; sb < sideBtns.length; sb++) {
+      var sv = sideBtns[sb].getAttribute("data-side");
+      var hideSideO = isLocalPvp && sv === "o";
+      sideBtns[sb].hidden = hideSideO;
+      sideBtns[sb].style.display = hideSideO ? "none" : "";
+      sideBtns[sb].classList.toggle("selected", sv === draftSide);
+    }
+
+    visibleMenuRows = [];
+    var allRows = [sizeRow, winRow, modeRow, diffRow, netRow, actionRow, sideRow, codeRow];
+    for (var r = 0; r < allRows.length; r++) {
+      allRows[r].classList.remove("focused");
+      if (!allRows[r].hidden) visibleMenuRows.push(allRows[r]);
+    }
+    if (menuRow >= visibleMenuRows.length + 1) menuRow = visibleMenuRows.length;
+    if (menuRow < visibleMenuRows.length) {
+      visibleMenuRows[menuRow].classList.add("focused");
+    }
+    startBtn.classList.toggle("focused", menuRow === visibleMenuRows.length);
+
+    if (isOnline) {
+      startBtn.textContent = isJoin ? "Войти в комнату (OK)" : "Создать комнату (OK)";
+    } else {
+      startBtn.textContent = "Начать игру (OK)";
+    }
+    renderCodeSlots();
     if (state === "menu") {
       cam.targetDist = defaultCamDist(draftSize);
     }
@@ -1090,32 +1488,104 @@
   }
 
   function updateGameHud() {
-    cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + (gameMode === "ai" ? ("ИИ: " + DIFF_LABELS[aiDiff]) : "2 Игрока");
+    var modeTxt = "2 Игрока";
+    if (gameMode === "ai") {
+      modeTxt = "ИИ: " + DIFF_LABELS[aiDiff] + (state === "coin" ? " · Монетка" : (" · Вы: " + (humanSide === 1 ? "X" : "O")));
+    } else if (gameNet === "online") {
+      modeTxt = "Онлайн #" + online.code + (state === "coin" ? " · Монетка" : (" · Вы: " + (online.mySide === 1 ? "X" : "O")));
+    }
+    cfgPill.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + modeTxt;
     scoreXEl.textContent = String(scoreX);
     scoreOEl.textContent = String(scoreO);
     coordText.textContent = "(" + (cursor.x + 1) + ", " + (cursor.y + 1) + ", " + (cursor.z + 1) + ")";
     isoText.textContent = OPACITIES[opacityIdx] === 1.0 ? "1.0" : OPACITIES[opacityIdx].toFixed(2);
 
-    if (winner === 1) {
-      turnPill.textContent = "Победа X!";
-      turnPill.className = "turn-pill turn-win";
-    } else if (winner === 2) {
-      turnPill.textContent = gameMode === "ai" ? "Победил ИИ (O)!" : "Победа O!";
+    if (winner === 1 || winner === 2) {
+      if (gameMode === "ai") {
+        turnPill.textContent = winner === humanSide ? "Вы победили!" : "Победил ИИ!";
+      } else if (gameNet === "online") {
+        turnPill.textContent = winner === online.mySide ? "Вы победили!" : "Соперник победил!";
+      } else {
+        turnPill.textContent = "Победа " + (winner === 1 ? "X" : "O") + "!";
+      }
       turnPill.className = "turn-pill turn-win";
     } else if (state === "ended") {
       turnPill.textContent = "Ничья!";
       turnPill.className = "turn-pill turn-win";
-    } else if (currentTurn === 1) {
-      turnPill.textContent = "Ход: X";
-      turnPill.className = "turn-pill turn-x";
+    } else if (state === "coin") {
+      turnPill.textContent = "Монетка...";
+      turnPill.className = "turn-pill turn-win";
+    } else if (gameMode === "ai") {
+      if (currentTurn === humanSide) {
+        turnPill.textContent = "Ваш ход (" + (humanSide === 1 ? "X" : "O") + ")";
+      } else {
+        turnPill.textContent = "Думает ИИ...";
+      }
+      turnPill.className = "turn-pill " + (currentTurn === 1 ? "turn-x" : "turn-o");
+    } else if (gameNet === "online") {
+      if (currentTurn === online.mySide) {
+        turnPill.textContent = "Ваш ход (" + (online.mySide === 1 ? "X" : "O") + ")";
+      } else {
+        turnPill.textContent = "Ход соперника (" + (online.mySide === 1 ? "O" : "X") + ")";
+      }
+      turnPill.className = "turn-pill " + (currentTurn === 1 ? "turn-x" : "turn-o");
     } else {
-      turnPill.textContent = gameMode === "ai" ? "Думает ИИ..." : "Ход: O";
-      turnPill.className = "turn-pill turn-o";
+      turnPill.textContent = "Ход: " + (currentTurn === 1 ? "X" : "O");
+      turnPill.className = "turn-pill " + (currentTurn === 1 ? "turn-x" : "turn-o");
     }
     buildLayerStack();
   }
 
-  function startRound(keepScores) {
+  function scheduleAiTurnIfNeeded() {
+    if (state !== "playing" || gameMode !== "ai" || currentTurn !== aiSide) return;
+    if (aiTimer) clearTimeout(aiTimer);
+    aiTimer = setTimeout(function () {
+      aiTimer = null;
+      if (state !== "playing" || currentTurn !== aiSide) return;
+      var move = chooseAiMove();
+      if (move) {
+        cursor.x = move.x;
+        cursor.y = move.y;
+        cursor.z = move.z;
+        playTone(480, 0.09, "triangle", 0.06, 600);
+        finishMove(move.x, move.y, move.z, aiSide);
+      }
+    }, 340);
+  }
+
+  function startCoinFlip(resultSide, seed, subtitleFn, onDone) {
+    coinAnim.active = true;
+    coinAnim.elapsed = 0;
+    coinAnim.duration = 2.8;
+    coinAnim.resultSide = resultSide;
+    coinAnim.lockedSound = false;
+    coinAnim.seed = seed || Math.floor(Math.random() * 100000);
+    coinAnim.sparks = [];
+    var s = coinAnim.seed || 1;
+    function rnd() {
+      s = (s * 1664525 + 1013904223) & 0x7fffffff;
+      return s / 0x7fffffff;
+    }
+    for (var i = 0; i < 20; i++) {
+      coinAnim.sparks.push({
+        ang: rnd() * Math.PI * 2,
+        rad: 1.15 + rnd() * 1.1,
+        speed: 1.5 + rnd() * 2.5,
+        yOff: (rnd() - 0.5) * 1.6,
+        size: 0.065 + rnd() * 0.07
+      });
+    }
+    coinAnim.subtitleFn = subtitleFn;
+    coinAnim.onDone = onDone;
+    coinTitle.textContent = "Подбрасываем монетку...";
+    coinSub.textContent = "Кто играет за X и ходит первым?";
+    coinBanner.className = "coin-banner visible";
+    state = "coin";
+    updateGameHud();
+    playTone(720, 0.16, "triangle", 0.06, 1280);
+  }
+
+  function resetBoardState(keepScores) {
     if (aiTimer) {
       clearTimeout(aiTimer);
       aiTimer = null;
@@ -1140,6 +1610,68 @@
     cam.dist = cam.targetDist;
     endBanner.className = "banner";
     menuOverlay.className = "overlay hidden";
+    coinBanner.className = "coin-banner";
+    coinAnim.active = false;
+  }
+
+  function startRound(keepScores, opts) {
+    resetBoardState(keepScores);
+    var useCoin = opts ? opts.useCoin : (sideMode === "coin");
+    if (gameMode === "ai") {
+      if (useCoin) {
+        var aiOrHumanCoin = Math.random() < 0.5 ? 1 : 2;
+        humanSide = aiOrHumanCoin;
+        aiSide = humanSide === 1 ? 2 : 1;
+        startCoinFlip(humanSide, Math.floor(Math.random() * 100000), function () {
+          coinTitle.textContent = humanSide === 1 ? "Вам выпал X!" : "Вы играете за O!";
+          coinSub.textContent = humanSide === 1 ? "Вы ходите первым (X)" : "Первым ходит ИИ (X)";
+        }, function () {
+          state = "playing";
+          updateGameHud();
+          scheduleAiTurnIfNeeded();
+        });
+        return;
+      }
+      humanSide = sideMode === "o" ? 2 : 1;
+      aiSide = humanSide === 1 ? 2 : 1;
+      state = "playing";
+      updateGameHud();
+      scheduleAiTurnIfNeeded();
+      return;
+    }
+
+    if (gameNet === "online") {
+      if (useCoin) {
+        var hostSide = opts.hostSide;
+        online.mySide = online.role === "host" ? hostSide : (hostSide === 1 ? 2 : 1);
+        startCoinFlip(online.mySide, opts.coinSeed, function () {
+          coinTitle.textContent = online.mySide === 1 ? "Вы играете за X!" : "Вы играете за O!";
+          coinSub.textContent = online.mySide === 1 ? "Ваш ход первый" : "Первым ходит соперник (X)";
+        }, function () {
+          state = "playing";
+          updateGameHud();
+        });
+        return;
+      }
+      online.mySide = online.role === "host" ? opts.hostSide : (opts.hostSide === 1 ? 2 : 1);
+      state = "playing";
+      updateGameHud();
+      return;
+    }
+
+    if (useCoin) {
+      var coinResult = Math.random() < 0.5 ? 1 : 2;
+      startCoinFlip(coinResult, Math.floor(Math.random() * 100000), function () {
+        var firstLabel = coinResult === 1 ? "Выпал Крестик (X)" : "Выпал Нолик (O)";
+        coinTitle.textContent = firstLabel + "!";
+        coinSub.textContent = (coinResult === 1 ? "Игрок 1" : "Игрок 2") + " ходит первым за X";
+      }, function () {
+        state = "playing";
+        updateGameHud();
+      });
+      return;
+    }
+
     state = "playing";
     updateGameHud();
   }
@@ -1182,7 +1714,13 @@
       state = "ended";
       if (winner === 1) scoreX++;
       else scoreO++;
-      endTitle.textContent = winner === 1 ? "Победа X!" : (gameMode === "ai" ? "Победил ИИ (O)!" : "Победа O!");
+      if (gameMode === "ai") {
+        endTitle.textContent = winner === humanSide ? "Вы победили!" : "Победил ИИ!";
+      } else if (gameNet === "online") {
+        endTitle.textContent = winner === online.mySide ? "Вы победили!" : "Соперник победил!";
+      } else {
+        endTitle.textContent = "Победа " + (winner === 1 ? "X" : "O") + "!";
+      }
       endSub.textContent = "OK — новая партия · Назад — настройки поля";
       endBanner.className = "banner visible";
       playTone(523, 0.14, "triangle", 0.08, 1046);
@@ -1258,8 +1796,8 @@
       var pl = 0;
       for (var k = 0; k < seg.length; k++) {
         var v = board[seg[k]];
-        if (v === 2) ai++;
-        else if (v === 1) pl++;
+        if (v === aiSide) ai++;
+        else if (v === humanSide) pl++;
       }
       if (ai > 0 && pl > 0) continue;
       if (ai > 0) {
@@ -1282,8 +1820,8 @@
       var p = 0;
       for (var k = 0; k < seg.length; k++) {
         var v = board[seg[k]];
-        if (v === 2) a++;
-        else if (v === 1) p++;
+        if (v === aiSide) a++;
+        else if (v === humanSide) p++;
       }
       if (a > 0 && p > 0) continue;
       var weight = 1;
@@ -1307,8 +1845,8 @@
   }
 
   function chooseAiMove() {
-    var winCell = findWinningMove(2);
-    var blockCell = findWinningMove(1);
+    var winCell = findWinningMove(aiSide);
+    var blockCell = findWinningMove(humanSide);
 
     if (aiDiff === "easy") {
       if (winCell >= 0 && Math.random() < 0.45) return idxToCoords(winCell);
@@ -1330,14 +1868,14 @@
 
     var candLimit = Math.min(27, ranked.length);
     for (var fi = 0; fi < candLimit; fi++) {
-      if (countForkThreats(ranked[fi].idx, 2) >= 2) {
+      if (countForkThreats(ranked[fi].idx, aiSide) >= 2) {
         return idxToCoords(ranked[fi].idx);
       }
     }
 
     var oppForkCells = [];
     for (var oi = 0; oi < candLimit; oi++) {
-      if (countForkThreats(ranked[oi].idx, 1) >= 2) {
+      if (countForkThreats(ranked[oi].idx, humanSide) >= 2) {
         oppForkCells.push(ranked[oi].idx);
       }
     }
@@ -1352,21 +1890,21 @@
 
     for (var i = 0; i < topK; i++) {
       var m1 = ranked[i].idx;
-      board[m1] = 2;
-      var forcedReply = findWinningMove(2);
+      board[m1] = aiSide;
+      var forcedReply = findWinningMove(aiSide);
       var worstReply = 1e9;
 
       if (forcedReply >= 0) {
-        board[forcedReply] = 1;
-        var forkAfterForced = countForkThreats(forcedReply, 1);
+        board[forcedReply] = humanSide;
+        var forkAfterForced = countForkThreats(forcedReply, humanSide);
         worstReply = evaluateBoardState() - (forkAfterForced >= 2 ? 12000 : 0);
         board[forcedReply] = 0;
       } else {
         for (var j = 0; j < replyK; j++) {
           var m2 = ranked[j].idx;
           if (m2 === m1) continue;
-          var plForks = countForkThreats(m2, 1);
-          board[m2] = 1;
+          var plForks = countForkThreats(m2, humanSide);
+          board[m2] = humanSide;
           var val = evaluateBoardState() - (plForks >= 2 ? 120000 : 0);
           board[m2] = 0;
           if (val < worstReply) worstReply = val;
@@ -1384,34 +1922,62 @@
     return idxToCoords(bestIdx);
   }
 
+  function requestOnlineRematch() {
+    if (!online.active || online.rematchLocal) return;
+    online.rematchLocal = true;
+    endSub.textContent = "Ожидание подтверждения от соперника...";
+    sendOnlineMsg({ type: "rematch_req", matchId: online.matchId });
+    tryStartOnlineRematch();
+  }
+
+  function tryStartOnlineRematch() {
+    if (online.role !== "host" || !online.rematchLocal || !online.rematchPeer) return;
+    online.rematchLocal = false;
+    online.rematchPeer = false;
+    var useCoin = online.sideMode === "coin";
+    var nextHostSide = useCoin ? (Math.random() < 0.5 ? 1 : 2) : (online.mySide === 1 ? 2 : 1);
+    var coinSeed = Math.floor(Math.random() * 100000);
+    sendOnlineMsg({
+      type: "rematch_go",
+      matchId: online.matchId,
+      hostSide: nextHostSide,
+      useCoin: useCoin,
+      coinSeed: coinSeed
+    });
+    startRound(true, { hostSide: nextHostSide, useCoin: useCoin, coinSeed: coinSeed });
+  }
+
   function placeAtCursor() {
     ensureAudio();
     if (state === "ended") {
-      startRound(true);
+      if (gameNet === "online") {
+        requestOnlineRematch();
+      } else {
+        startRound(true);
+      }
       return;
     }
     if (state !== "playing") return;
-    if (gameMode === "ai" && currentTurn === 2) return;
+    if (gameMode === "ai" && currentTurn === aiSide) return;
+    if (gameNet === "online" && currentTurn !== online.mySide) return;
+
     var index = idx3(cursor.x, cursor.y, cursor.z);
     if (board[index] !== 0) {
       playTone(180, 0.1, "sawtooth", 0.05, 130);
       return;
     }
-    playTone(currentTurn === 1 ? 620 : 480, 0.09, "triangle", 0.07, currentTurn === 1 ? 820 : 620);
-    var finished = finishMove(cursor.x, cursor.y, cursor.z, currentTurn);
-    if (!finished && gameMode === "ai" && currentTurn === 2) {
-      aiTimer = setTimeout(function () {
-        aiTimer = null;
-        if (state !== "playing" || currentTurn !== 2) return;
-        var move = chooseAiMove();
-        if (move) {
-          cursor.x = move.x;
-          cursor.y = move.y;
-          cursor.z = move.z;
-          playTone(480, 0.09, "triangle", 0.06, 600);
-          finishMove(move.x, move.y, move.z, 2);
-        }
-      }, 340);
+    var moveWho = currentTurn;
+    var mx = cursor.x;
+    var my = cursor.y;
+    var mz = cursor.z;
+    playTone(moveWho === 1 ? 620 : 480, 0.09, "triangle", 0.07, moveWho === 1 ? 820 : 620);
+    var finished = finishMove(mx, my, mz, moveWho);
+    if (gameNet === "online") {
+      sendOnlineMoveWithRetry(mx, my, mz, moveWho, moveCount);
+      return;
+    }
+    if (!finished && gameMode === "ai" && currentTurn === aiSide) {
+      scheduleAiTurnIfNeeded();
     }
   }
 
@@ -1464,7 +2030,8 @@
     var horiz = effDist * Math.cos(cam.pitch);
     var ex = horiz * Math.sin(cam.yaw);
     var ez = horiz * Math.cos(cam.yaw);
-    var view = mat4LookAt([ex, ey, ez], [0, 0, 0], [0, 1, 0]);
+    activeCamPos = [ex, ey, ez];
+    var view = mat4LookAt(activeCamPos, [0, 0, 0], [0, 1, 0]);
     var vp = mat4Multiply(proj, view);
 
     var now = performance.now() / 1000;
@@ -1608,6 +2175,48 @@
 
     gl.disable(gl.BLEND);
     gl.depthMask(true);
+
+    if (coinAnim.active && coinRimMesh) {
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+      var heroEye = [0, 0.25, aspect < 1 ? 8.6 : 6.8];
+      activeCamPos = heroEye;
+      var coinVp = mat4Multiply(proj, mat4LookAt(heroEye, [0, 0.15, 0], [0, 1, 0]));
+      var t = coinAnim.elapsed;
+      var flipDur = 1.72;
+      var u = Math.min(1, t / flipDur);
+      var easeOut = 1 - Math.pow(1 - u, 3);
+      var totalTurns = 5 * Math.PI * 2 + (coinAnim.resultSide === 2 ? Math.PI : 0);
+      var rx = totalTurns * easeOut;
+      var ry = (1 - easeOut) * 1.65 * Math.sin(u * 9.5) + (u >= 1 ? Math.sin((t - flipDur) * 3.5) * 0.16 : 0);
+      var rz = (1 - easeOut) * 0.45 * Math.cos(u * 11.0);
+      var coinY = u < 1
+        ? (-1.45 + Math.sin(u * Math.PI) * 1.75 + u * 1.6)
+        : (0.15 + Math.abs(Math.sin((t - flipDur) * 6.5)) * 0.14 * Math.exp(-(t - flipDur) * 3.2));
+      var coinScale = 0.76 + easeOut * 0.42;
+      var goldCol = [1.0, 0.79, 0.22];
+      var rimCol = [0.96, 0.71, 0.14];
+      var goldEm = [0.18, 0.11, 0.01];
+      drawMesh(coinRimMesh, coinVp, 0, coinY, 0, rx, ry, rz, coinScale, coinScale, coinScale, rimCol, goldEm, 1.0, 0.95);
+      drawMesh(coinDiscMesh, coinVp, 0, coinY, 0, rx, ry, rz, coinScale, coinScale, coinScale, goldCol, goldEm, 1.0, 0.82);
+      drawMesh(coinXMesh, coinVp, 0, coinY, 0, rx, ry, rz, coinScale, coinScale, coinScale, [0.18, 0.92, 0.66], [0.06, 0.34, 0.22], 1.0, 0.55);
+      drawMesh(coinOMesh, coinVp, 0, coinY, 0, rx, ry, rz, coinScale, coinScale, coinScale, [0.98, 0.38, 0.52], [0.34, 0.08, 0.14], 1.0, 0.55);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      var burstBoost = u >= 1 ? Math.min(1, (t - flipDur) * 2.5) : 0;
+      for (var si = 0; si < coinAnim.sparks.length; si++) {
+        var sp = coinAnim.sparks[si];
+        var ang = sp.ang + t * sp.speed;
+        var rad = sp.rad * (u < 1 ? (0.85 + Math.sin(u * Math.PI) * 0.45) : (1.1 + burstBoost * 0.75));
+        var sy = coinY + sp.yOff * (1 - burstBoost * 0.3) + (u >= 1 ? burstBoost * 0.35 * ((si % 3) - 1) : 0);
+        var sparkCol = si % 3 === 0 ? [1.0, 0.88, 0.32] : (coinAnim.resultSide === 1 ? [0.3, 0.95, 0.72] : [0.98, 0.48, 0.62]);
+        var spAlpha = u >= 1 ? Math.max(0.15, 0.9 - burstBoost * 0.7) : 0.85;
+        drawMesh(octMesh, coinVp, Math.cos(ang) * rad, sy, Math.sin(ang) * rad, t * 3, t * 4, 0, sp.size, sp.size, sp.size, sparkCol, sparkCol, spAlpha, 0.6);
+      }
+      gl.disable(gl.BLEND);
+      gl.depthMask(true);
+    }
   }
 
   function resize() {
@@ -1627,13 +2236,455 @@
     cam.yaw += (cam.targetYaw - cam.yaw) * k;
     cam.pitch += (cam.targetPitch - cam.pitch) * k;
     cam.dist += (cam.targetDist - cam.dist) * k;
+    if (coinAnim.active) {
+      coinAnim.elapsed += dt;
+      if (!coinAnim.lockedSound && coinAnim.elapsed >= 1.72) {
+        coinAnim.lockedSound = true;
+        playTone(880, 0.14, "triangle", 0.08, 1320);
+        if (coinAnim.subtitleFn) coinAnim.subtitleFn();
+      }
+      if (coinAnim.elapsed >= coinAnim.duration) {
+        coinAnim.active = false;
+        coinBanner.className = "coin-banner";
+        if (coinAnim.onDone) coinAnim.onDone();
+      }
+    }
     render();
     window.requestAnimationFrame(loop);
   }
 
+  function encodeUtf8(str) {
+    var bin = unescape(encodeURIComponent(str));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function decodeUtf8(bytes) {
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return decodeURIComponent(escape(bin));
+  }
+
+  function mqttStrBytes(str) {
+    var b = encodeUtf8(str);
+    var out = new Uint8Array(2 + b.length);
+    out[0] = (b.length >> 8) & 255;
+    out[1] = b.length & 255;
+    out.set(b, 2);
+    return out;
+  }
+
+  function mqttPacket(typeFlags, bodyArrays) {
+    var bodyLen = 0;
+    for (var i = 0; i < bodyArrays.length; i++) bodyLen += bodyArrays[i].length;
+    var rem = [];
+    var x = bodyLen;
+    do {
+      var d = x % 128;
+      x = Math.floor(x / 128);
+      if (x > 0) d |= 128;
+      rem.push(d);
+    } while (x > 0);
+    var pkt = new Uint8Array(1 + rem.length + bodyLen);
+    pkt[0] = typeFlags;
+    for (var r = 0; r < rem.length; r++) pkt[1 + r] = rem[r];
+    var off = 1 + rem.length;
+    for (var j = 0; j < bodyArrays.length; j++) {
+      pkt.set(bodyArrays[j], off);
+      off += bodyArrays[j].length;
+    }
+    return pkt;
+  }
+
+  function connectRoomMqtt(topic, onReady, onMessage, onError) {
+    var closedByUs = false;
+    var brokerIdx = 0;
+    var activeWs = null;
+    var pingTimer = null;
+    var connectTimer = null;
+    var pid = 1;
+    var subscribed = false;
+
+    function clearTimers() {
+      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+      if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+    }
+
+    function tryBroker(idx) {
+      if (closedByUs) return;
+      if (idx >= BROKERS.length) {
+        onError("Не удалось подключиться к серверу комнат");
+        return;
+      }
+      brokerIdx = idx;
+      var rx = [];
+      var ws;
+      try {
+        ws = new WebSocket(BROKERS[idx], "mqtt");
+      } catch (err) {
+        tryBroker(idx + 1);
+        return;
+      }
+      ws.binaryType = "arraybuffer";
+      activeWs = ws;
+      connectTimer = setTimeout(function () {
+        if (!subscribed && !closedByUs) {
+          try { ws.close(); } catch (e) {}
+          tryBroker(brokerIdx + 1);
+        }
+      }, 4500);
+
+      ws.onopen = function () {
+        var vh = new Uint8Array([0, 4, 77, 81, 84, 84, 4, 2, 0, 30]);
+        var cid = mqttStrBytes(myClientId + "-" + Math.floor(Math.random() * 1000));
+        ws.send(mqttPacket(0x10, [vh, cid]));
+      };
+
+      ws.onmessage = function (ev) {
+        var chunk = new Uint8Array(ev.data);
+        for (var i = 0; i < chunk.length; i++) rx.push(chunk[i]);
+        while (rx.length >= 2) {
+          var mult = 1;
+          var remLen = 0;
+          var pos = 1;
+          var completeLen = true;
+          while (true) {
+            if (pos >= rx.length) { completeLen = false; break; }
+            var b = rx[pos++];
+            remLen += (b & 127) * mult;
+            if ((b & 128) === 0) break;
+            mult *= 128;
+            if (pos > 4) { completeLen = false; break; }
+          }
+          if (!completeLen || rx.length < pos + remLen) break;
+          var pkt = rx.slice(0, pos + remLen);
+          rx = rx.slice(pos + remLen);
+          var ptype = pkt[0] & 0xF0;
+          if (ptype === 0x20) {
+            if (pkt.length >= 4 && pkt[3] === 0) {
+              var subId = pid++;
+              var vhSub = new Uint8Array([(subId >> 8) & 255, subId & 255]);
+              ws.send(mqttPacket(0x82, [vhSub, mqttStrBytes(topic), new Uint8Array([0])]));
+            }
+          } else if (ptype === 0x90) {
+            if (!subscribed) {
+              subscribed = true;
+              if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+              pingTimer = setInterval(function () {
+                if (ws.readyState === 1) ws.send(new Uint8Array([0xC0, 0x00]));
+              }, 18000);
+              onReady();
+            }
+          } else if (ptype === 0x30) {
+            var qos = (pkt[0] >> 1) & 3;
+            var tlen = (pkt[pos] << 8) | pkt[pos + 1];
+            var pStart = pos + 2 + tlen + (qos > 0 ? 2 : 0);
+            if (pStart <= pos + remLen) {
+              try {
+                var txt = decodeUtf8(new Uint8Array(pkt.slice(pStart, pos + remLen)));
+                onMessage(JSON.parse(txt));
+              } catch (e) {}
+            }
+          }
+        }
+      };
+
+      ws.onerror = function () {
+        if (!subscribed && !closedByUs) {
+          clearTimers();
+          try { ws.close(); } catch (e) {}
+          tryBroker(brokerIdx + 1);
+        }
+      };
+
+      ws.onclose = function () {
+        if (!closedByUs && !subscribed) {
+          clearTimers();
+          tryBroker(brokerIdx + 1);
+        } else if (!closedByUs && online.active) {
+          clearTimers();
+          if (state === "playing" || state === "coin") {
+            endTitle.textContent = "Связь потеряна";
+            endSub.textContent = "Назад — выйти в меню";
+            endBanner.className = "banner visible";
+          }
+        }
+      };
+    }
+
+    tryBroker(0);
+
+    return {
+      publish: function (obj) {
+        if (!activeWs || activeWs.readyState !== 1) return;
+        obj.from = myClientId;
+        var data = encodeUtf8(JSON.stringify(obj));
+        activeWs.send(mqttPacket(0x30, [mqttStrBytes(topic), data]));
+      },
+      close: function () {
+        closedByUs = true;
+        clearTimers();
+        if (activeWs) {
+          try {
+            if (activeWs.readyState === 1) activeWs.send(new Uint8Array([0xE0, 0x00]));
+            activeWs.close();
+          } catch (e) {}
+          activeWs = null;
+        }
+      }
+    };
+  }
+
+  function sendOnlineMsg(obj) {
+    if (online.mqtt) online.mqtt.publish(obj);
+  }
+
+  function sendOnlineMoveWithRetry(x, y, z, who, moveNo) {
+    if (online.retryTimer) { clearInterval(online.retryTimer); online.retryTimer = null; }
+    online.lastMoveSeq = moveNo;
+    var attempts = 0;
+    function sendOnce() {
+      if (!online.active || online.lastMoveSeq !== moveNo) {
+        if (online.retryTimer) { clearInterval(online.retryTimer); online.retryTimer = null; }
+        return;
+      }
+      sendOnlineMsg({ type: "move", matchId: online.matchId, x: x, y: y, z: z, who: who, moveNo: moveNo });
+      attempts++;
+      if (attempts >= 5 && online.retryTimer) {
+        clearInterval(online.retryTimer);
+        online.retryTimer = null;
+      }
+    }
+    sendOnce();
+    online.retryTimer = setInterval(sendOnce, 1400);
+  }
+
+  function closeOnlineRoom(notifyPeer) {
+    if (online.joinTimer) { clearInterval(online.joinTimer); online.joinTimer = null; }
+    if (online.timeoutTimer) { clearTimeout(online.timeoutTimer); online.timeoutTimer = null; }
+    if (online.retryTimer) { clearInterval(online.retryTimer); online.retryTimer = null; }
+    if (notifyPeer && online.mqtt && online.matchId) {
+      sendOnlineMsg({ type: "leave", matchId: online.matchId });
+    }
+    if (online.mqtt) {
+      online.mqtt.close();
+      online.mqtt = null;
+    }
+    online.active = false;
+    online.role = "";
+    online.peerId = "";
+    online.matchId = "";
+    online.rematchLocal = false;
+    online.rematchPeer = false;
+    lobbyBox.hidden = true;
+    menuForm.hidden = false;
+  }
+
+  function handleOnlinePacket(msg) {
+    if (!msg || msg.from === myClientId) return;
+
+    if (online.role === "host" && !online.active && msg.type === "join") {
+      online.active = true;
+      online.peerId = msg.from;
+      online.matchId = "m-" + Math.floor(Math.random() * 1000000);
+      var useCoin = online.sideMode === "coin";
+      var hostSide = useCoin ? (Math.random() < 0.5 ? 1 : 2) : (online.sideMode === "o" ? 2 : 1);
+      var coinSeed = Math.floor(Math.random() * 100000);
+      lobbyStatusEl.textContent = "Друг подключился!";
+      sendOnlineMsg({
+        type: "welcome",
+        matchId: online.matchId,
+        guestId: msg.from,
+        size: gridSize,
+        win: winLen,
+        sideMode: online.sideMode,
+        hostSide: hostSide,
+        useCoin: useCoin,
+        coinSeed: coinSeed
+      });
+      lobbyBox.hidden = true;
+      menuForm.hidden = false;
+      startRound(false, { hostSide: hostSide, useCoin: useCoin, coinSeed: coinSeed });
+      return;
+    }
+
+    if (online.role === "guest" && !online.active && msg.type === "welcome" && msg.guestId === myClientId) {
+      if (online.joinTimer) { clearInterval(online.joinTimer); online.joinTimer = null; }
+      if (online.timeoutTimer) { clearTimeout(online.timeoutTimer); online.timeoutTimer = null; }
+      online.active = true;
+      online.peerId = msg.from;
+      online.matchId = msg.matchId;
+      online.sideMode = msg.sideMode || "coin";
+      gridSize = msg.size;
+      winLen = msg.win;
+      gameMode = "pvp";
+      gameNet = "online";
+      lobbyBox.hidden = true;
+      menuForm.hidden = false;
+      sendOnlineMsg({ type: "ack", matchId: online.matchId });
+      startRound(false, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
+      return;
+    }
+
+    if (!online.active || msg.matchId !== online.matchId || msg.from !== online.peerId) return;
+
+    if (msg.type === "move") {
+      sendOnlineMsg({ type: "move_ack", matchId: online.matchId, moveNo: msg.moveNo });
+      if (state === "coin" && coinAnim.active) {
+        coinAnim.active = false;
+        coinBanner.className = "coin-banner";
+        state = "playing";
+      }
+      if (state === "playing" && currentTurn === msg.who && board[idx3(msg.x, msg.y, msg.z)] === 0) {
+        cursor.x = msg.x;
+        cursor.y = msg.y;
+        cursor.z = msg.z;
+        playTone(msg.who === 1 ? 620 : 480, 0.09, "triangle", 0.07, msg.who === 1 ? 820 : 620);
+        finishMove(msg.x, msg.y, msg.z, msg.who);
+      }
+    } else if (msg.type === "move_ack") {
+      if (msg.moveNo === online.lastMoveSeq && online.retryTimer) {
+        clearInterval(online.retryTimer);
+        online.retryTimer = null;
+      }
+    } else if (msg.type === "rematch_req") {
+      online.rematchPeer = true;
+      if (online.role === "host") {
+        if (online.rematchLocal) tryStartOnlineRematch();
+        else endSub.textContent = "Соперник зовёт на реванш — нажмите OK!";
+      } else {
+        endSub.textContent = "Соперник готов — нажмите OK для реванша!";
+      }
+    } else if (msg.type === "rematch_go" && online.role === "guest") {
+      online.rematchLocal = false;
+      online.rematchPeer = false;
+      startRound(true, { hostSide: msg.hostSide, useCoin: msg.useCoin, coinSeed: msg.coinSeed });
+    } else if (msg.type === "leave") {
+      if (state === "playing" || state === "ended" || state === "coin") {
+        coinAnim.active = false;
+        coinBanner.className = "coin-banner";
+        state = "ended";
+        endTitle.textContent = "Соперник вышел";
+        endSub.textContent = "Назад — вернуться в меню";
+        endBanner.className = "banner visible";
+      }
+    }
+  }
+
+  function createOnlineRoom() {
+    closeOnlineRoom(false);
+    var code = String(1000 + Math.floor(Math.random() * 9000));
+    online.role = "host";
+    online.code = code;
+    online.sideMode = draftSide;
+    gridSize = draftSize;
+    winLen = draftWinLen;
+    gameMode = "pvp";
+    gameNet = "online";
+    var sideTitle = draftSide === "coin" ? "Монетка" : (draftSide === "x" ? "За X" : "За O");
+    lobbyMeta.textContent = gridSize + "×" + gridSize + "×" + gridSize + " · " + winLen + " в ряд · " + sideTitle;
+    lobbyCodeEl.textContent = code;
+    lobbyStatusEl.textContent = "Подключение к серверу...";
+    menuForm.hidden = true;
+    lobbyBox.hidden = false;
+    online.mqtt = connectRoomMqtt(
+      TOPIC_PREFIX + code,
+      function () {
+        lobbyStatusEl.textContent = "Ожидание второго игрока по коду " + code + "...";
+      },
+      handleOnlinePacket,
+      function (errTxt) {
+        closeOnlineRoom(false);
+        setMenuError(errTxt);
+      }
+    );
+  }
+
+  function joinOnlineRoom() {
+    if (joinCode.length !== 4) {
+      setMenuError("Введите 4 цифры кода комнаты");
+      return;
+    }
+    closeOnlineRoom(false);
+    var code = joinCode;
+    online.role = "guest";
+    online.code = code;
+    lobbyMeta.textContent = "Вход в комнату #" + code;
+    lobbyCodeEl.textContent = code;
+    lobbyStatusEl.textContent = "Подключение к серверу...";
+    menuForm.hidden = true;
+    lobbyBox.hidden = false;
+    online.mqtt = connectRoomMqtt(
+      TOPIC_PREFIX + code,
+      function () {
+        lobbyStatusEl.textContent = "Поиск комнаты #" + code + "...";
+        sendOnlineMsg({ type: "join", proto: 1 });
+        online.joinTimer = setInterval(function () {
+          if (!online.active) sendOnlineMsg({ type: "join", proto: 1 });
+        }, 1500);
+        online.timeoutTimer = setTimeout(function () {
+          if (!online.active) {
+            closeOnlineRoom(false);
+            setMenuError("Комната #" + code + " не найдена или хост отключился");
+          }
+        }, 12000);
+      },
+      handleOnlinePacket,
+      function (errTxt) {
+        closeOnlineRoom(false);
+        setMenuError(errTxt);
+      }
+    );
+  }
+
+  function submitMenuAction() {
+    setMenuError("");
+    if (draftMode === "pvp" && draftNet === "online") {
+      if (draftAction === "create") {
+        createOnlineRoom();
+      } else {
+        joinOnlineRoom();
+      }
+      return;
+    }
+    closeOnlineRoom(false);
+    gridSize = draftSize;
+    winLen = draftWinLen;
+    gameMode = draftMode;
+    aiDiff = draftDiff;
+    gameNet = draftMode === "ai" ? "local" : draftNet;
+    sideMode = draftSide;
+    startRound(false);
+  }
+
   function handleMenuKey(key, code) {
-    var startRowIdx = draftMode === "ai" ? 4 : 3;
-    var rowCount = startRowIdx + 1;
+    if (!lobbyBox.hidden) {
+      if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009 || key === "Enter" || code === 13) {
+        closeOnlineRoom(true);
+      }
+      return;
+    }
+    var activeRow = menuRow < visibleMenuRows.length ? visibleMenuRows[menuRow] : null;
+    var activeKey = activeRow ? activeRow.getAttribute("data-key") : "start";
+    var rowCount = visibleMenuRows.length + 1;
+
+    if (!codeRow.hidden && (/^[0-9]$/.test(key) || (code >= 48 && code <= 57) || (code >= 96 && code <= 105))) {
+      var digit = /^[0-9]$/.test(key) ? key : String(code >= 96 ? code - 96 : code - 48);
+      handleCodeDigit(digit);
+      focusMenuKey("code");
+      syncMenuUI();
+      playTone(580, 0.04, "sine", 0.04, 660);
+      return;
+    }
+    if (!codeRow.hidden && (key === "Backspace" || code === 8) && joinCode.length > 0) {
+      handleCodeDigit("bk");
+      focusMenuKey("code");
+      syncMenuUI();
+      playTone(380, 0.04, "sine", 0.04, 340);
+      return;
+    }
+
     if (key === "ArrowUp" || code === 38) {
       menuRow = (menuRow + rowCount - 1) % rowCount;
       syncMenuUI();
@@ -1644,38 +2695,37 @@
       playTone(440, 0.04, "sine", 0.04, 480);
     } else if (key === "ArrowLeft" || code === 37 || key === "ArrowRight" || code === 39) {
       var dir = (key === "ArrowRight" || code === 39) ? 1 : -1;
-      if (menuRow === 0) {
-        var si = (SIZES.indexOf(draftSize) + dir + SIZES.length) % SIZES.length;
-        draftSize = SIZES[si];
-      } else if (menuRow === 1) {
+      if (activeKey === "size") {
+        draftSize = SIZES[(SIZES.indexOf(draftSize) + dir + SIZES.length) % SIZES.length];
+      } else if (activeKey === "win") {
         var allowed = WINS.filter(function (w) { return w <= draftSize; });
-        var wi = (allowed.indexOf(draftWinLen) + dir + allowed.length) % allowed.length;
-        draftWinLen = allowed[wi];
-      } else if (menuRow === 2) {
-        var mi = (MODES.indexOf(draftMode) + dir + MODES.length) % MODES.length;
-        draftMode = MODES[mi];
-      } else if (menuRow === 3 && draftMode === "ai") {
-        var di = (DIFFS.indexOf(draftDiff) + dir + DIFFS.length) % DIFFS.length;
-        draftDiff = DIFFS[di];
+        draftWinLen = allowed[(allowed.indexOf(draftWinLen) + dir + allowed.length) % allowed.length];
+      } else if (activeKey === "mode") {
+        draftMode = MODES[(MODES.indexOf(draftMode) + dir + MODES.length) % MODES.length];
+      } else if (activeKey === "diff") {
+        draftDiff = DIFFS[(DIFFS.indexOf(draftDiff) + dir + DIFFS.length) % DIFFS.length];
+      } else if (activeKey === "net") {
+        draftNet = NETS[(NETS.indexOf(draftNet) + dir + NETS.length) % NETS.length];
+      } else if (activeKey === "action") {
+        draftAction = ACTIONS[(ACTIONS.indexOf(draftAction) + dir + ACTIONS.length) % ACTIONS.length];
+      } else if (activeKey === "side") {
+        var sidePool = draftMode === "pvp" && draftNet === "local" ? ["x", "coin"] : SIDES;
+        draftSide = sidePool[(sidePool.indexOf(draftSide) + dir + sidePool.length) % sidePool.length];
       }
       syncMenuUI();
       playTone(540, 0.04, "sine", 0.04, 620);
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
       ensureAudio();
-      if (menuRow === startRowIdx) {
-        gridSize = draftSize;
-        winLen = draftWinLen;
-        gameMode = draftMode;
-        aiDiff = draftDiff;
-        startRound(false);
+      if (activeKey === "start" || (activeKey === "code" && joinCode.length === 4)) {
+        submitMenuAction();
         playTone(520, 0.12, "triangle", 0.07, 760);
       } else {
-        menuRow = Math.min(startRowIdx, menuRow + 1);
+        menuRow = Math.min(visibleMenuRows.length, menuRow + 1);
         syncMenuUI();
         playTone(500, 0.05, "sine", 0.04, 580);
       }
     } else if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
-      if (board.length > 0 && state === "menu") {
+      if (board.length > 0 && state === "menu" && gameNet !== "online") {
         menuOverlay.className = "overlay hidden";
         state = winner !== 0 || moveCount >= board.length ? "ended" : "playing";
         cam.targetDist = defaultCamDist(gridSize);
@@ -1694,10 +2744,16 @@
   }
 
   function openMenu() {
+    closeOnlineRoom(true);
+    coinAnim.active = false;
+    coinBanner.className = "coin-banner";
     draftSize = gridSize;
     draftWinLen = winLen;
     draftMode = gameMode;
     draftDiff = aiDiff;
+    draftNet = gameNet;
+    draftSide = sideMode;
+    setMenuError("");
     state = "menu";
     endBanner.className = "banner";
     menuOverlay.className = "overlay";
@@ -1756,6 +2812,13 @@
       handleMenuKey(key, code);
       return;
     }
+    if (state === "coin") {
+      if (key === "Backspace" || key === "Escape" || code === 8 || code === 27 || code === 461 || code === 10009) {
+        e.preventDefault();
+        openMenu();
+      }
+      return;
+    }
 
     if (key === "ArrowLeft" || code === 37 || key === "a" || key === "A") {
       e.preventDefault();
@@ -1812,7 +2875,7 @@
 
   var drag = { active: false, x: 0, y: 0, moved: false };
   canvas.addEventListener("mousedown", function (e) {
-    if (state === "menu") return;
+    if (state === "menu" || state === "coin") return;
     drag.active = true;
     drag.x = e.clientX;
     drag.y = e.clientY;
@@ -1841,7 +2904,7 @@
 
   var touchState = { mode: "none", x: 0, y: 0, startX: 0, startY: 0, moved: false, pinchDist: 0 };
   canvas.addEventListener("touchstart", function (e) {
-    if (state === "menu") return;
+    if (state === "menu" || state === "coin") return;
     e.preventDefault();
     ensureAudio();
     if (e.touches.length === 1) {
@@ -1888,7 +2951,7 @@
     }
   }, { passive: false });
   canvas.addEventListener("touchend", function (e) {
-    if (state === "menu") return;
+    if (state === "menu" || state === "coin") return;
     e.preventDefault();
     if (e.touches.length === 0) {
       if (touchState.mode === "orbit" && !touchState.moved) {
@@ -1940,14 +3003,27 @@
   }
   rematchBtn.addEventListener("click", function () {
     ensureAudio();
-    startRound(true);
+    if (gameNet === "online") {
+      requestOnlineRematch();
+    } else {
+      startRound(true);
+    }
   });
   endMenuBtn.addEventListener("click", openMenu);
+
+  function focusMenuKey(k) {
+    for (var i = 0; i < visibleMenuRows.length; i++) {
+      if (visibleMenuRows[i].getAttribute("data-key") === k) {
+        menuRow = i;
+        return;
+      }
+    }
+  }
 
   for (var sb = 0; sb < sizeBtns.length; sb++) {
     sizeBtns[sb].addEventListener("click", function () {
       draftSize = Number(this.getAttribute("data-size"));
-      menuRow = 0;
+      focusMenuKey("size");
       syncMenuUI();
     });
   }
@@ -1956,7 +3032,7 @@
       var w = Number(this.getAttribute("data-win"));
       if (w <= draftSize) {
         draftWinLen = w;
-        menuRow = 1;
+        focusMenuKey("win");
         syncMenuUI();
       }
     });
@@ -1964,24 +3040,57 @@
   for (var mb = 0; mb < modeBtns.length; mb++) {
     modeBtns[mb].addEventListener("click", function () {
       draftMode = this.getAttribute("data-mode");
-      menuRow = 2;
+      focusMenuKey("mode");
       syncMenuUI();
     });
   }
   for (var db = 0; db < diffBtns.length; db++) {
     diffBtns[db].addEventListener("click", function () {
       draftDiff = this.getAttribute("data-diff");
-      menuRow = 3;
+      focusMenuKey("diff");
       syncMenuUI();
     });
   }
+  for (var nb = 0; nb < netBtns.length; nb++) {
+    netBtns[nb].addEventListener("click", function () {
+      draftNet = this.getAttribute("data-net");
+      focusMenuKey("net");
+      syncMenuUI();
+    });
+  }
+  for (var ab = 0; ab < actionBtns.length; ab++) {
+    actionBtns[ab].addEventListener("click", function () {
+      draftAction = this.getAttribute("data-action");
+      focusMenuKey("action");
+      syncMenuUI();
+      if (draftAction === "join") {
+        focusMenuKey("code");
+        syncMenuUI();
+      }
+    });
+  }
+  for (var xob = 0; xob < sideBtns.length; xob++) {
+    sideBtns[xob].addEventListener("click", function () {
+      draftSide = this.getAttribute("data-side");
+      focusMenuKey("side");
+      syncMenuUI();
+    });
+  }
+  for (var kb = 0; kb < keypadBtns.length; kb++) {
+    keypadBtns[kb].addEventListener("click", function () {
+      ensureAudio();
+      focusMenuKey("code");
+      handleCodeDigit(this.getAttribute("data-keydigit"));
+      syncMenuUI();
+      playTone(580, 0.04, "sine", 0.04, 650);
+    });
+  }
+  lobbyCancelBtn.addEventListener("click", function () {
+    closeOnlineRoom(true);
+  });
   startBtn.addEventListener("click", function () {
     ensureAudio();
-    gridSize = draftSize;
-    winLen = draftWinLen;
-    gameMode = draftMode;
-    aiDiff = draftDiff;
-    startRound(false);
+    submitMenuAction();
   });
 
   window.addEventListener("resize", resize);
