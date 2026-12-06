@@ -4,7 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>3D Крестики-Нолики — VIDAA TV</title>
+<meta name="theme-color" content="#060913">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   * {
     box-sizing: border-box;
@@ -231,6 +237,70 @@
   .hint-mobile {
     display: none;
   }
+  .dpad-dock {
+    position: absolute;
+    right: 2.5vw;
+    bottom: 6vh;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(9, 14, 28, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    display: none;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 5px;
+    touch-action: manipulation;
+  }
+  .dpad-dock.visible {
+    display: grid;
+  }
+  .dpad-btn {
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #f8fafc;
+    font-size: 18px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dpad-btn:active {
+    background: rgba(56, 189, 248, 0.36);
+  }
+  .dpad-ok {
+    background: #facc15;
+    border-color: #fde047;
+    color: #1c1903;
+    font-size: 15px;
+  }
+  .dpad-ok:active {
+    background: #eab308;
+  }
+  .install-btn {
+    width: 100%;
+    padding: 1.1vh 2vw;
+    border-radius: 12px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    font-size: clamp(14px, 1.5vw, 20px);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .install-btn[hidden] {
+    display: none;
+  }
+  @media (max-width: 900px), (hover: none), (pointer: coarse) {
+    .dpad-dock {
+      display: grid;
+    }
+    .dpad-dock.force-hidden {
+      display: none;
+    }
+  }
   @media (max-width: 768px) {
     .hud {
       top: 10px;
@@ -250,19 +320,29 @@
       gap: 10px;
     }
     .side-panel {
+      top: 41%;
       right: 10px;
       padding: 8px 6px;
       gap: 6px;
     }
     .layer-btn {
       min-width: 48px;
-      min-height: 38px;
-      padding: 6px 8px;
+      min-height: 36px;
+      padding: 5px 8px;
     }
     .coord-card {
       left: 10px;
       bottom: 34px;
       padding: 8px 10px;
+      max-width: calc(100vw - 182px);
+    }
+    .dpad-dock {
+      right: 10px;
+      bottom: 34px;
+      grid-template-columns: repeat(3, 42px);
+      grid-template-rows: repeat(3, 42px);
+      gap: 5px;
+      padding: 7px;
     }
     .hint-desktop {
       display: none;
@@ -441,8 +521,21 @@
     <div class="tool-row">
       <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.70</strong></button>
       <button class="tool-btn" id="resetViewBtn" type="button">Сброс [5]</button>
+      <button class="tool-btn" id="dpadToggleBtn" type="button">Джойстик</button>
       <button class="tool-btn" id="menuBtn" type="button">Меню</button>
     </div>
+  </div>
+
+  <div class="dpad-dock" id="dpadDock">
+    <div></div>
+    <button class="dpad-btn" type="button" data-step="0,1">▲</button>
+    <div></div>
+    <button class="dpad-btn" type="button" data-step="-1,0">◀</button>
+    <button class="dpad-btn dpad-ok" id="dpadOkBtn" type="button">OK</button>
+    <button class="dpad-btn" type="button" data-step="1,0">▶</button>
+    <div></div>
+    <button class="dpad-btn" type="button" data-step="0,-1">▼</button>
+    <div></div>
   </div>
 
   <div class="banner" id="endBanner">
@@ -486,6 +579,7 @@
       </div>
 
       <button class="start-btn" id="startBtn" type="button">Начать игру (OK)</button>
+      <button class="install-btn" id="installAppBtn" type="button" hidden>Установить приложение</button>
     </div>
   </div>
 
@@ -508,7 +602,12 @@
   var isoText = document.getElementById("isoText");
   var opacityBtn = document.getElementById("opacityBtn");
   var resetViewBtn = document.getElementById("resetViewBtn");
+  var dpadToggleBtn = document.getElementById("dpadToggleBtn");
+  var dpadDock = document.getElementById("dpadDock");
+  var dpadOkBtn = document.getElementById("dpadOkBtn");
+  var dpadStepBtns = Array.prototype.slice.call(document.querySelectorAll("[data-step]"));
   var menuBtn = document.getElementById("menuBtn");
+  var installAppBtn = document.getElementById("installAppBtn");
   var rematchBtn = document.getElementById("rematchBtn");
   var endMenuBtn = document.getElementById("endMenuBtn");
   var endBanner = document.getElementById("endBanner");
@@ -1692,6 +1791,44 @@
   opacityBtn.addEventListener("click", cycleOpacity);
   resetViewBtn.addEventListener("click", resetCamera);
   menuBtn.addEventListener("click", openMenu);
+  dpadToggleBtn.addEventListener("click", function () {
+    var isTouch = window.matchMedia && window.matchMedia("(max-width: 900px), (hover: none), (pointer: coarse)").matches;
+    if (isTouch) {
+      dpadDock.classList.toggle("force-hidden");
+    } else {
+      dpadDock.classList.toggle("visible");
+    }
+  });
+  for (var db = 0; db < dpadStepBtns.length; db++) {
+    dpadStepBtns[db].addEventListener("click", function () {
+      ensureAudio();
+      var parts = this.getAttribute("data-step").split(",");
+      stepCursorScreen(Number(parts[0]), Number(parts[1]));
+    });
+  }
+  dpadOkBtn.addEventListener("click", placeAtCursor);
+
+  var deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installAppBtn.hidden = false;
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredInstallPrompt = null;
+    installAppBtn.hidden = true;
+  });
+  installAppBtn.addEventListener("click", function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(function () {
+      deferredInstallPrompt = null;
+      installAppBtn.hidden = true;
+    });
+  });
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
   rematchBtn.addEventListener("click", function () {
     ensureAudio();
     startRound(true);
