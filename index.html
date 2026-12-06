@@ -1279,8 +1279,8 @@
       var item = fadedPieces[fp];
       var fCol = item.val === 1 ? [0.2, 0.85, 0.62] : [0.98, 0.44, 0.54];
       var fMesh = item.val === 1 ? cross3dMesh : sphereMesh;
-      var fAlpha = item.isLast ? 0.34 : 0.22;
-      drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 0.86, 0.86, 0.86, fCol, [0, 0, 0], fAlpha);
+      var fAlpha = item.isLast ? 0.64 : 0.52;
+      drawMesh(fMesh, vp, item.pos[0], item.pos[1], item.pos[2], 0, 0, 0, 0.92, 0.92, 0.92, fCol, [fCol[0] * 0.08, fCol[1] * 0.08, fCol[2] * 0.08], fAlpha);
     }
 
     var layerY = cellWorld(0, cursor.y, 0)[1];
