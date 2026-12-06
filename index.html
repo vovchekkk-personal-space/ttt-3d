@@ -251,65 +251,6 @@
   .install-btn[hidden] {
     display: none;
   }
-  @media (max-width: 768px) {
-    .hud {
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      padding: 8px 12px;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 6px;
-    }
-    .brand {
-      justify-content: space-between;
-      gap: 6px;
-    }
-    .stats {
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .side-panel {
-      top: 50%;
-      right: 10px;
-      padding: 8px 6px;
-      gap: 6px;
-    }
-    .layer-btn {
-      min-width: 48px;
-      min-height: 36px;
-      padding: 5px 8px;
-    }
-    .coord-card {
-      left: 10px;
-      bottom: 34px;
-      padding: 8px 10px;
-    }
-    .hint-desktop {
-      display: none;
-    }
-    .hint-mobile {
-      display: inline;
-    }
-    .menu-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 8px;
-    }
-    .opt-btn {
-      padding: 8px 14px;
-    }
-    .code-wrap {
-      align-items: flex-start;
-    }
-    .keypad {
-      grid-template-columns: repeat(6, 42px);
-    }
-    .coin-banner {
-      bottom: 10vh;
-      padding: 12px 18px;
-    }
-  }
   .hint {
     position: absolute;
     bottom: 1.4vh;
@@ -556,6 +497,104 @@
   .banner p {
     font-size: clamp(14px, 1.5vw, 20px);
     color: #e2e8f0;
+  }
+  @media (max-width: 768px) {
+    .hud {
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      padding: 8px 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .brand {
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .stats {
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .side-panel {
+      top: 50%;
+      right: 10px;
+      padding: 8px 6px;
+      gap: 6px;
+    }
+    .layer-btn {
+      min-width: 48px;
+      min-height: 36px;
+      padding: 5px 8px;
+    }
+    .coord-card {
+      left: 10px;
+      bottom: 34px;
+      padding: 8px 10px;
+    }
+    .hint-desktop {
+      display: none;
+    }
+    .hint-mobile {
+      display: inline;
+    }
+    .overlay {
+      padding: 8px 10px;
+    }
+    .menu-card {
+      width: 95vw;
+      max-height: 94vh;
+      padding: 10px 10px;
+      gap: 6px;
+      border-radius: 16px;
+    }
+    .menu-title {
+      font-size: 20px;
+    }
+    .menu-form {
+      gap: 5px;
+    }
+    .menu-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 5px 8px;
+      border-radius: 10px;
+    }
+    .row-label {
+      font-size: 12px;
+    }
+    .opt-group {
+      gap: 5px;
+      width: 100%;
+    }
+    .opt-btn {
+      padding: 4px 8px;
+      font-size: 13px;
+      border-radius: 8px;
+      flex: 1 1 auto;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .start-btn {
+      padding: 8px 12px;
+      font-size: 15px;
+      border-radius: 11px;
+    }
+    .install-btn {
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    .code-wrap {
+      align-items: flex-start;
+    }
+    .keypad {
+      grid-template-columns: repeat(6, 40px);
+    }
+    .coin-banner {
+      bottom: 10vh;
+      padding: 12px 18px;
+    }
   }
 </style>
 </head>
@@ -1950,6 +1989,13 @@
     startRound(true, { hostSide: nextHostSide, useCoin: useCoin, coinSeed: coinSeed });
   }
 
+  function isMyTurn() {
+    if (state !== "playing") return false;
+    if (gameMode === "ai") return currentTurn === humanSide;
+    if (gameNet === "online") return currentTurn === online.mySide;
+    return true;
+  }
+
   function placeAtCursor() {
     ensureAudio();
     if (state === "ended") {
@@ -1960,9 +2006,7 @@
       }
       return;
     }
-    if (state !== "playing") return;
-    if (gameMode === "ai" && currentTurn === aiSide) return;
-    if (gameNet === "online" && currentTurn !== online.mySide) return;
+    if (!isMyTurn()) return;
 
     var index = idx3(cursor.x, cursor.y, cursor.z);
     if (board[index] !== 0) {
@@ -1985,6 +2029,7 @@
   }
 
   function stepCursorScreen(sx, sz) {
+    if (!isMyTurn()) return;
     var rx = Math.cos(cam.yaw);
     var rz = -Math.sin(cam.yaw);
     var fx = -Math.sin(cam.yaw);
@@ -2110,7 +2155,8 @@
       drawBeam(vp, wA[0], wA[1], wA[2], wB[0], wB[1], wB[2], 0.09, [0.98, 0.85, 0.2], [0.45, 0.35, 0.0], 1.0);
     }
 
-    if (state === "playing") {
+    var myTurnNow = isMyTurn();
+    if (myTurnNow) {
       var cPos = cellWorld(cursor.x, cursor.y, cursor.z);
       var sHalf = 0.48 + Math.sin(now * 6) * 0.025;
       var sCol = currentTurn === 1 ? [0.22, 0.85, 0.98] : [0.98, 0.75, 0.2];
@@ -2165,7 +2211,7 @@
           if (cellValAt === 1 || cellValAt === 2) continue;
           var cellP = [(lx - viewHalf) * 1.15, (ly - viewHalf) * 1.15, (lz - viewHalf) * 1.15];
           if (isActLayer) {
-            var isRowCol = showBoard && (lx === cursor.x || lz === cursor.z);
+            var isRowCol = myTurnNow && showBoard && (lx === cursor.x || lz === cursor.z);
             var padCol = isRowCol ? [0.22, 0.74, 0.97] : [0.35, 0.48, 0.7];
             var padAlpha = isRowCol ? 0.42 : 0.22;
             drawMesh(cubeMesh, vp, cellP[0], cellP[1] - 0.42, cellP[2], 0, 0, 0, 0.78, 0.03, 0.78, padCol, [0, 0, 0], padAlpha);
@@ -2763,7 +2809,7 @@
   }
 
   function pickCellAt(clientX, clientY) {
-    if (state !== "playing") return;
+    if (!isMyTurn()) return;
     var w = window.innerWidth;
     var h = window.innerHeight;
     var aspect = w / Math.max(1, h);
