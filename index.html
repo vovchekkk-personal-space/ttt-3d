@@ -461,8 +461,8 @@
     <div>Клетка: <strong id="coordText">(2, 2, 2)</strong></div>
     <div class="tool-row">
       <button class="tool-btn" id="zoomInBtn" type="button">+ [3]</button>
-      <button class="tool-btn" id="zoomOutBtn" type="button">− [0]</button>
-      <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [9]: <strong id="isoText">0.70</strong></button>
+      <button class="tool-btn" id="zoomOutBtn" type="button">− [1]</button>
+      <button class="tool-btn" id="opacityBtn" type="button">Прозрачность [0]: <strong id="isoText">0.70</strong></button>
       <button class="tool-btn" id="resetViewBtn" type="button">Сброс [5]</button>
       <button class="tool-btn" id="menuBtn" type="button">Меню</button>
     </div>
@@ -514,7 +514,7 @@
   </div>
 
   <div class="hint">
-    <span class="hint-desktop">Стрелки — клетка · Ch+/Ch- или 1/7 — слой · 4/6/2/8 — вращать · 3/0 или +/- — зум · 5 — сброс · 9 — прозрачность · OK — ход · Назад — меню</span>
+    <span class="hint-desktop">Стрелки — клетка · Ch+/Ch- или 9/7 — слой · 4/6/2/8 — вращать · 3/1 — зум · 5 — сброс · 0 — прозрачность · OK — ход · Назад — меню</span>
     <span class="hint-mobile">Свайп — вращать 3D · Пинч — зум · Тап по слою — ход · Справа — слой Y</span>
   </div>
 </div>
@@ -1619,7 +1619,7 @@
     } else if (key === "ArrowDown" || code === 40 || key === "s" || key === "S") {
       e.preventDefault();
       stepCursorScreen(0, -1);
-    } else if (key === "PageUp" || code === 33 || code === 427 || key === "1" || code === 49 || code === 97 || key === "e" || key === "E") {
+    } else if (key === "PageUp" || code === 33 || code === 427 || key === "9" || code === 57 || code === 105 || key === "e" || key === "E") {
       e.preventDefault();
       stepLayer(1);
     } else if (key === "PageDown" || code === 34 || code === 428 || key === "7" || code === 55 || code === 103 || key === "q" || key === "Q") {
@@ -1644,11 +1644,11 @@
       e.preventDefault();
       zoomCamera(-1.2);
       playTone(620, 0.04, "sine", 0.03, 680);
-    } else if (key === "0" || code === 48 || code === 96 || key === "-" || key === "_" || code === 189 || code === 109 || code === 173 || key === "x" || key === "X" || code === 412) {
+    } else if (key === "1" || code === 49 || code === 97 || key === "-" || key === "_" || code === 189 || code === 109 || code === 173 || key === "x" || key === "X" || code === 412) {
       e.preventDefault();
       zoomCamera(1.2);
       playTone(420, 0.04, "sine", 0.03, 380);
-    } else if (key === "9" || code === 57 || code === 105 || key === "v" || key === "V") {
+    } else if (key === "0" || code === 48 || code === 96 || key === "v" || key === "V") {
       e.preventDefault();
       cycleOpacity();
     } else if (key === "Enter" || key === " " || code === 13 || code === 32 || code === 415 || code === 19) {
